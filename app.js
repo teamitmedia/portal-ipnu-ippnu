@@ -1536,6 +1536,10 @@ window.demoLogin = function (role) {
 };
 
 window.logoutUser = async function () {
+  if (isGasMode && gasHydrated) {
+    clearTimeout(gasSaveTimer);
+    await flushGasSave(false).catch(() => {});
+  }
   if (isLiveMode && supabase) await supabase.auth.signOut();
   currentProfile = null;
   accessToken = null;
