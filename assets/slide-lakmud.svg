@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" fill="none">
+  <defs>
+    <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#065f46"/>
+      <stop offset="100%" stop-color="#0f766e"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="360" rx="20" fill="url(#g1)"/>
+  <circle cx="530" cy="80" r="110" fill="#10b981" fill-opacity="0.18"/>
+  <circle cx="110" cy="300" r="95" fill="#34d399" fill-opacity="0.14"/>
+  <rect x="44" y="52" width="168" height="28" rx="14" fill="#ffffff" fill-opacity="0.2"/>
+  <text x="60" y="71" fill="#ffffff" font-family="sans-serif" font-size="13" font-weight="700">PC TULUNGAGUNG</text>
+  <text x="44" y="138" fill="#ffffff" font-family="sans-serif" font-size="30" font-weight="800">LAKMUD &amp; DIKLATAMA</text>
+  <text x="44" y="176" fill="#d1fae5" font-family="sans-serif" font-size="18" font-weight="600">Pelajar NU Kabupaten Tulungagung 2026</text>
+  <rect x="44" y="218" width="230" height="6" rx="3" fill="#34d399"/>
+  <text x="44" y="264" fill="#ecfdf5" font-family="sans-serif" font-size="14">Registrasi Online • QRIS Otomatis • E-Sertifikat</text>
+</svg>

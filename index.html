@@ -1,0 +1,1701 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PC IPNU IPPNU Tulungagung — Portal Pelajar NU</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <meta name="theme-color" content="#6338f6" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body class="aurora-canvas antialiased min-h-screen flex flex-col selection:bg-lime-300 selection:text-slate-900">
+
+  <!-- Top Scroll Progress Bar -->
+  <div id="scrollProgressBar" class="no-print" aria-hidden="true"></div>
+
+  <!-- Opening Splash Loader (Dual-Capsule Brand Motion Graphic) -->
+  <div id="pageSplashLoader" class="no-print" aria-hidden="true">
+    <div class="relative w-20 h-20 flex items-center justify-center">
+      <span class="splash-ring-wave absolute inset-0 rounded-full border-2 border-[#a3e635]/70"></span>
+      <span class="splash-cap-left w-6 h-11 rounded-full bg-white shadow-lg"></span>
+      <span class="splash-cap-right w-6 h-11 rounded-full bg-[#a3e635] -ml-1.5 shadow-lg border border-white/30"></span>
+    </div>
+    <div class="text-center space-y-1 splash-text-in">
+      <div class="font-display text-xl font-extrabold text-white tracking-wide">PC IPNU IPPNU</div>
+      <div class="text-[11px] text-[#a3e635]/85 tracking-[0.25em] uppercase font-semibold">Kabupaten Tulungagung</div>
+    </div>
+    <div class="w-40 h-1 rounded-full bg-white/10 overflow-hidden mt-1">
+      <div class="w-1/2 h-full rounded-full bg-gradient-to-r from-[#6338f6] to-[#a3e635] splash-bar-fill"></div>
+    </div>
+  </div>
+
+  <!-- Slim Top System & Prayer Ribbon -->
+  <div id="envNoticeBar" class="no-print bg-[#181b2c] text-white/90 text-[11px] px-4 py-2 border-b border-white/10">
+    <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <span id="liveWibClock" class="font-mono font-bold text-[#a3e635] shrink-0">--:--:-- WIB</span>
+        <span id="envModeText" class="hidden" aria-hidden="true"></span>
+      </div>
+      <div id="prayerWidgetBox" class="flex flex-wrap items-center gap-2.5 text-white/80">
+        <span class="px-2 py-0.5 rounded-full bg-white/10 text-[#a3e635] font-semibold">Tulungagung • <span id="hijriTodayText"></span></span>
+        <span class="text-white/60">Memuat jadwal sholat...</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Minimalist Floating Header (Kard UI Layout) -->
+  <header class="no-print sticky top-0 z-30 bg-[#f8f9fe]/85 backdrop-blur-md border-b border-slate-200/60">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between gap-4">
+      <!-- Dual-Capsule Brand Mark -->
+      <button onclick="navigateTo('public')" class="flex items-center gap-3 min-w-0 text-left group cursor-pointer">
+        <div class="relative w-9 h-9 flex items-center justify-center shrink-0" aria-hidden="true">
+          <span class="w-3.5 h-6 rounded-full bg-[#181b2c] -rotate-12 translate-x-0.5 transition-transform group-hover:-translate-y-0.5"></span>
+          <span class="w-3.5 h-6 rounded-full bg-[#a3e635] rotate-12 -translate-x-0.5 mix-blend-multiply border border-[#181b2c]/15"></span>
+        </div>
+        <div class="min-w-0">
+          <div id="brandTitle" class="font-display text-base font-extrabold text-[#181b2c] tracking-tight truncate">PC IPNU IPPNU</div>
+          <div id="brandSub" class="text-[11px] font-medium text-slate-500 truncate">Kabupaten Tulungagung</div>
+        </div>
+      </button>
+
+      <!-- Center Clean Navigation with Smooth Active Dot -->
+      <nav aria-label="Navigasi Utama" class="hidden lg:flex items-center gap-4 text-xs font-semibold text-slate-600 whitespace-nowrap">
+        <button data-nav="public" onclick="navigateTo('public')" class="nav-link-btn nav-active py-1 cursor-pointer">Beranda</button>
+        <button data-nav="about-org" onclick="navigateTo('about-org')" class="nav-link-btn hover:text-[#181b2c] py-1 cursor-pointer">Profil &amp; Struktur</button>
+        <button data-nav="nupedia" onclick="openNupediaItem(null)" class="nav-link-btn hover:text-[#181b2c] py-1 cursor-pointer">NUPEDIA</button>
+        <button data-nav="events" onclick="navigateTo('public', 'eventsSection')" class="nav-link-btn hover:text-[#181b2c] py-1 cursor-pointer">Event</button>
+        <button data-nav="stats" onclick="navigateTo('stats')" class="nav-link-btn hover:text-[#181b2c] py-1 cursor-pointer">Statistik</button>
+        <button data-nav="register-member" onclick="navigateTo('register-member')" class="nav-link-btn hover:text-brand-600 font-bold py-1 cursor-pointer">Daftar Anggota</button>
+        <button data-nav="verify" onclick="navigateTo('verify')" class="nav-link-btn hover:text-[#181b2c] py-1 cursor-pointer">Cek KTA</button>
+        <span id="navbarCustomSlot" class="flex items-center gap-3"></span>
+      </nav>
+
+      <!-- Right Auth Pill + Mobile Hamburger Button -->
+      <div class="flex items-center gap-2 shrink-0">
+        <div id="headerAuthArea" class="flex items-center gap-2 shrink-0">
+          <button onclick="navigateTo('login')" class="px-4 sm:px-5 py-2 sm:py-2.5 rounded-full border-[1.5px] border-[#181b2c] text-[#181b2c] text-xs font-bold hover:bg-[#181b2c] hover:text-white cursor-pointer">
+            Masuk Portal
+          </button>
+        </div>
+        <button id="mobileMenuBtn" type="button" onclick="toggleMobileNav()" aria-label="Buka menu navigasi" aria-expanded="false" aria-controls="mobileNavDrawer" class="lg:hidden w-10 h-10 rounded-full border border-slate-300 bg-white flex items-center justify-center text-[#181b2c] cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Navigation Drawer (Tampil Halus di HP / Tablet) -->
+    <div id="mobileNavDrawer" class="lg:hidden border-t border-slate-200/70 bg-white/95 backdrop-blur-md px-4">
+      <div class="py-3 grid grid-cols-2 gap-2 text-xs font-bold">
+        <button onclick="closeMobileNav();navigateTo('public')" class="px-3.5 py-2.5 rounded-2xl bg-slate-50 text-left text-[#181b2c] hover:bg-brand-50 cursor-pointer">Beranda</button>
+        <button onclick="closeMobileNav();navigateTo('about-org')" class="px-3.5 py-2.5 rounded-2xl bg-slate-50 text-left text-[#181b2c] hover:bg-brand-50 cursor-pointer">Profil &amp; Struktur</button>
+        <button onclick="closeMobileNav();openNupediaItem(null)" class="px-3.5 py-2.5 rounded-2xl bg-slate-50 text-left text-[#181b2c] hover:bg-brand-50 cursor-pointer">NUPEDIA (Pustaka)</button>
+        <button onclick="closeMobileNav();navigateTo('public', 'eventsSection')" class="px-3.5 py-2.5 rounded-2xl bg-slate-50 text-left text-[#181b2c] hover:bg-brand-50 cursor-pointer">Agenda &amp; Event</button>
+        <button onclick="closeMobileNav();navigateTo('stats')" class="px-3.5 py-2.5 rounded-2xl bg-slate-50 text-left text-[#181b2c] hover:bg-brand-50 cursor-pointer">Statistik Anggota</button>
+        <button onclick="closeMobileNav();navigateTo('public', 'beritaSection')" class="px-3.5 py-2.5 rounded-2xl bg-slate-50 text-left text-[#181b2c] hover:bg-brand-50 cursor-pointer">Kabar Berita</button>
+        <button onclick="closeMobileNav();navigateTo('public', 'pacDirectorySection')" class="px-3.5 py-2.5 rounded-2xl bg-slate-50 text-left text-[#181b2c] hover:bg-brand-50 cursor-pointer">Direktori PAC</button>
+        <button onclick="closeMobileNav();navigateTo('verify')" class="px-3.5 py-2.5 rounded-2xl bg-slate-50 text-left text-[#181b2c] hover:bg-brand-50 cursor-pointer">Cek KTA / Nota</button>
+        <button onclick="closeMobileNav();navigateTo('register-member')" class="px-3.5 py-2.5 rounded-2xl bg-brand-600 text-left text-white cursor-pointer">Daftar Anggota &rarr;</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 w-full">
+
+    <!-- ==================== 1. PORTAL PUBLIK (KARD HOLOGRAPHIC LANDING) ==================== -->
+    <div id="view-public" class="view-section">
+
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 pt-4">
+        <div id="maintenanceBanner" class="hidden mb-4 p-4 rounded-2xl bg-amber-50 border border-amber-300 text-amber-900 text-xs">
+          <strong>Mode Persiapan Aktif:</strong> Pengurus cabang sedang melakukan pemutakhiran data awal.
+        </div>
+      </div>
+
+      <!-- SECTION 1: ASYMMETRIC SPLIT HERO + 3D HOLOGRAPHIC KTA CARD -->
+      <section class="max-w-6xl mx-auto px-4 sm:px-6 pt-5 pb-12 lg:pt-12 lg:pb-20 overflow-x-clip">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-8 items-center">
+
+          <!-- Left Column: Bold Headline with Tilted Brand Pill + Dynamic Hero Slide Info -->
+          <div class="lg:col-span-6 space-y-5 sm:space-y-6 min-w-0">
+            <div class="hero-stagger-1 inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/85 border border-slate-200/80 shadow-xs text-[11px] sm:text-xs font-semibold text-slate-700 max-w-full">
+              <svg class="w-3.5 h-3.5 text-brand-600 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1L14.8 9.2L23 12L14.8 14.8L12 23L9.2 14.8L1 12L9.2 9.2L12 1Z"/></svg>
+              <span class="truncate">Pintu Utama Organisasi Pelajar NU Tulungagung</span>
+            </div>
+
+            <h1 class="hero-stagger-2 font-display text-[32px] sm:text-5xl lg:text-[54px] font-extrabold text-[#181b2c] leading-[1.12] tracking-tight">
+              Bangga Jadi<br />
+              <span class="relative inline-block my-1.5 mr-2">
+                <span class="absolute -bottom-1.5 -right-1.5 inset-x-2 top-2 rounded-2xl bg-[#a3e635] rotate-2" aria-hidden="true"></span>
+                <span class="hero-pill-pop relative inline-block px-4 sm:px-5 py-1 rounded-2xl bg-brand-600 text-white -rotate-2 shadow-lg">Pelajar NU</span>
+              </span>
+              Siap<br />
+              Mengabdi.
+            </h1>
+
+            <!-- Dynamic Flexible Slider Content (Editable from Admin Tab 3) -->
+            <div class="hero-stagger-3 relative porcelain-card porcelain-card-interactive rounded-3xl p-4 sm:p-5 space-y-3 overflow-hidden">
+              <div id="heroSliderContainer" class="min-h-[88px]"></div>
+              <div class="flex items-center justify-between pt-2 border-t border-slate-200/70">
+                <div id="heroDots" class="flex items-center gap-1.5" role="tablist" aria-label="Pilih slide pengumuman"></div>
+                <div class="flex items-center gap-1.5">
+                  <button onclick="prevHeroSlide()" aria-label="Pengumuman sebelumnya" class="w-8 h-8 rounded-full border border-slate-200 bg-white hover:bg-[#181b2c] hover:text-white flex items-center justify-center transition cursor-pointer">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+                  </button>
+                  <button onclick="nextHeroSlide()" aria-label="Pengumuman berikutnya" class="w-8 h-8 rounded-full border border-slate-200 bg-white hover:bg-[#181b2c] hover:text-white flex items-center justify-center transition cursor-pointer">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Primary Pill CTA + Text Arrow CTA (Exact Kard Hero Pattern) -->
+            <div class="hero-stagger-4 flex flex-wrap items-center gap-4 pt-1">
+              <button onclick="navigateTo('register-member')" class="magnetic-btn px-7 py-3.5 rounded-full bg-brand-600 hover:bg-brand-700 text-white text-xs sm:text-sm font-bold shadow-[0_14px_30px_-8px_rgba(99,56,246,0.55)] cursor-pointer">
+                Daftar Anggota Baru
+              </button>
+              <button onclick="scrollToSection('eventsSection')" class="magnetic-btn px-5 py-3 rounded-full bg-white border border-slate-200 hover:border-brand-500 text-[#181b2c] text-xs sm:text-sm font-bold shadow-xs cursor-pointer">
+                Agenda &amp; Event &rarr;
+              </button>
+            </div>
+          </div>
+
+          <!-- Right Column: 3D Tilted Iridescent Holographic KTA Card + Geometric Ornaments -->
+          <div class="lg:col-span-6 relative flex items-center justify-center py-6 sm:py-10 overflow-hidden sm:overflow-visible px-4 sm:px-0">
+            <!-- Rotating Circular Stamp (Top Right) -->
+            <div class="hidden sm:flex absolute -top-2 right-4 w-20 h-20 items-center justify-center text-slate-400" aria-hidden="true">
+              <svg class="w-full h-full animate-spin-slow" viewBox="0 0 100 100">
+                <defs><path id="stampCircle" d="M 50,50 m -36,0 a 36,36 0 1,1 72,0 a 36,36 0 1,1 -72,0"/></defs>
+                <text font-size="8.3" font-weight="700" fill="#64748b" letter-spacing="2.2">
+                  <textPath href="#stampCircle">PC IPNU IPPNU • TULUNGAGUNG •</textPath>
+                </text>
+              </svg>
+              <span class="absolute w-2 h-2 rounded-full bg-[#a3e635]"></span>
+            </div>
+
+            <!-- Wavy Squiggle Top -->
+            <svg class="absolute top-3 right-28 w-14 h-4 text-brand-600" viewBox="0 0 60 14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M2 7c5-5 10 5 15 0s10 5 15 0 10 5 15 0 8 4 11 0" stroke-linecap="round"/>
+            </svg>
+
+            <!-- Lime Green Bold Crescent Ring Behind Card -->
+            <div class="absolute -top-1 left-6 sm:left-14 w-44 h-44 sm:w-52 sm:h-52 rounded-full border-[22px] border-[#a3e635] opacity-95" aria-hidden="true"></div>
+
+            <!-- Violet Floating Sphere Right -->
+            <div class="animate-float-reverse absolute top-14 right-4 sm:right-8 w-11 h-11 rounded-full bg-brand-600 shadow-lg" aria-hidden="true"></div>
+
+            <!-- Floating Micro-Badges (Desktop Motion Graphic Accent) -->
+            <div class="hidden sm:flex animate-float-gentle absolute -left-2 bottom-10 z-30 items-center gap-2 px-3 py-1.5 rounded-full bg-white/95 border border-slate-200/90 shadow-lg text-[10px] font-extrabold text-[#181b2c] pointer-events-none">
+              <span class="w-2 h-2 rounded-full bg-emerald-500"></span> E-KTA &amp; QR Resmi
+            </div>
+            <div class="hidden sm:flex animate-float-reverse absolute right-2 bottom-4 z-30 items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#181b2c] text-[#a3e635] shadow-lg text-[10px] font-extrabold pointer-events-none">
+              Terintegrasi • Real-Time
+            </div>
+
+            <!-- 4-Point Dark Sparkle Bottom Left -->
+            <svg class="absolute bottom-2 left-10 sm:left-16 w-6 h-6 text-[#181b2c]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 1L14.6 9.4L23 12L14.6 14.6L12 23L9.4 14.6L1 12L9.4 9.4L12 1Z"/>
+            </svg>
+
+            <!-- Rotated Wireframe Orbital Ellipse -->
+            <div class="hidden sm:block animate-orbit-slow absolute w-72 h-96 rounded-[50%] border border-[#181b2c]/60 pointer-events-none z-20" aria-hidden="true"></div>
+
+            <!-- THE HOLOGRAPHIC 3D KTA PELAJAR CARD -->
+            <div id="heroHoloCard" onclick="navigateTo('login')" role="button" tabindex="0" onkeydown="if(event.key==='Enter')navigateTo('login')" aria-label="Buka KTA Digital Pelajar NU" class="holo-card holo-shimmer hero-stage-enter relative z-10 w-full max-w-[300px] sm:max-w-[405px] aspect-[1.58/1] rounded-[24px] sm:rounded-[28px] p-5 sm:p-7 rotate-[4deg] sm:rotate-[11deg] cursor-pointer overflow-hidden select-none" style="will-change: transform;">
+              <!-- Vibrant Bottom-Right Corner Accent (Like "Kard" purple corner) -->
+              <div class="absolute -bottom-10 -right-10 w-36 h-32 rounded-[28px] bg-brand-600 rotate-12 flex items-start justify-start p-5" aria-hidden="true">
+                <span class="text-[11px] font-extrabold text-white tracking-wider -rotate-12">NU • TA</span>
+              </div>
+              <!-- Subtle Holographic Foil Diagonal Sheen -->
+              <div class="absolute inset-0 bg-gradient-to-tr from-transparent via-white/40 to-transparent pointer-events-none" aria-hidden="true"></div>
+
+              <div class="relative h-full flex flex-col justify-between">
+                <!-- Card Top Row: Dual Pill Chip + Contactless/QR Icon -->
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-1.5">
+                    <span class="inline-flex items-center">
+                      <span class="w-5 h-3.5 rounded-full bg-[#181b2c]"></span>
+                      <span class="w-5 h-3.5 rounded-full bg-[#a3e635] -ml-2 border border-white/60"></span>
+                    </span>
+                    <span class="text-[10px] font-bold uppercase tracking-widest text-slate-500 ml-1">KTA &amp; Tiket QR</span>
+                  </div>
+                  <div class="w-9 h-9 rounded-full bg-white/80 border border-slate-200/80 flex items-center justify-center shadow-xs">
+                    <svg class="w-4 h-4 text-[#181b2c]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" d="M8.5 14.5A3.5 3.5 0 0 1 8.5 9.5M11.5 17A7 7 0 0 1 11.5 7M14.5 19.5a10.5 10.5 0 0 1 0-15"/></svg>
+                  </div>
+                </div>
+
+                <!-- Card Middle: Sample Member / Organization Identity -->
+                <div class="space-y-0.5 pt-1">
+                  <div class="text-[10px] uppercase tracking-widest text-slate-400 font-semibold">Identitas Kader Pelajar</div>
+                  <div id="heroCardSampleName" class="font-display text-lg sm:text-xl font-extrabold text-[#181b2c] tracking-wide uppercase">PC IPNU IPPNU TULUNGAGUNG</div>
+                </div>
+
+                <!-- Card Bottom: Monospace NIA Number -->
+                <div class="space-y-0.5">
+                  <div class="text-[10px] text-slate-400 font-medium">Nomor Induk Anggota (IPNU / IPPNU)</div>
+                  <div class="font-mono text-xs sm:text-sm font-bold text-[#181b2c] tracking-wider">13.04 • 35.04 • 2026 • 01928</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- SECTION 2: MIDNIGHT NAVY NOTCHED PARTNER BAR + 4 FLOATING WHITE STAT PILLS -->
+      <section class="reveal max-w-6xl mx-auto px-4 sm:px-6 pb-16">
+        <div class="relative">
+          <!-- Upward Center Pointer Notch (Exact Kard Detail) -->
+          <div class="hidden sm:block absolute -top-3 left-1/2 -translate-x-1/2 w-7 h-7 rotate-45 rounded-sm bg-[#1b1f33]" aria-hidden="true"></div>
+
+          <!-- Midnight Navy Container -->
+          <div class="navy-surface rounded-[28px] px-6 sm:px-10 pt-7 pb-12 text-white">
+            <div class="flex flex-wrap items-center justify-between gap-4">
+              <div class="flex items-center gap-3">
+                <svg class="w-4 h-4 text-[#a3e635] shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1L14.8 9.2L23 12L14.8 14.8L12 23L9.2 14.8L1 12L9.2 9.2L12 1Z"/></svg>
+                <span class="text-xs sm:text-sm font-bold tracking-tight">Struktur Organisasi</span>
+                <svg class="hidden md:block w-8 h-3 text-white/40" viewBox="0 0 36 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M0 6h32m-5-4l5 4-5 4"/></svg>
+              </div>
+              <button onclick="navigateTo('about-org')" class="px-3.5 py-1.5 rounded-full bg-[#a3e635] text-[#181b2c] text-[11px] font-extrabold cursor-pointer">
+                Lihat Bagan Utuh &amp; Visi Misi &rarr;
+              </button>
+            </div>
+
+            <!-- Tombol Interaktif Departemen & Lembaga (Edit lewat Admin PC) -->
+            <div id="orgDeptQuickBar" class="flex flex-wrap items-center gap-2 pt-4"></div>
+
+            <!-- Dynamic Social & Drive Ecosystem Links from Admin Settings -->
+            <div id="publicSocialLinksBar" class="flex flex-wrap items-center gap-2 pt-4 mt-4 border-t border-white/10 text-[11px]"></div>
+          </div>
+
+          <!-- 3 Overlapping White Stat Cards (Dinamis langsung dari data) -->
+          <div class="grid grid-cols-3 gap-2 sm:gap-5 max-w-3xl mx-auto px-1.5 sm:px-4 -mt-7 relative z-10">
+            <div class="porcelain-card spotlight-card rounded-2xl px-2.5 sm:px-5 py-3 sm:py-4 flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-3 text-center sm:text-left">
+              <span id="heroStatPac" class="font-display text-xl sm:text-2xl font-extrabold text-[#181b2c]">0</span>
+              <span class="text-[9px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-500 leading-tight">PAC / PK<br/>Terdaftar</span>
+            </div>
+            <div class="porcelain-card spotlight-card rounded-2xl px-2.5 sm:px-5 py-3 sm:py-4 flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-3 text-center sm:text-left">
+              <span id="heroStatKader" class="font-display text-xl sm:text-2xl font-extrabold text-brand-700">0</span>
+              <span class="text-[9px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-500 leading-tight">Jumlah<br/>Kader</span>
+            </div>
+            <div class="porcelain-card spotlight-card rounded-2xl px-2.5 sm:px-5 py-3 sm:py-4 flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-3 text-center sm:text-left">
+              <span id="heroStatEvent" class="font-display text-xl sm:text-2xl font-extrabold text-emerald-700">0</span>
+              <span class="text-[9px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-500 leading-tight">Total<br/>Event</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 3: "WHAT WE PROVIDE?" -> LAYANAN UTAMA + WAVY VIOLET-LIME RIBBON -->
+      <section class="reveal relative py-12 sm:py-16 overflow-hidden">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 relative z-10">
+          <!-- Section Heading with Highlighted Word & Micro-Ornaments -->
+          <div class="text-center max-w-xl mx-auto space-y-2.5 relative">
+            <svg class="hidden sm:block absolute -left-8 top-2 w-5 h-5 text-[#181b2c]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1L14.6 9.4L23 12L14.6 14.6L12 23L9.4 14.6L1 12L9.4 9.4L12 1Z"/></svg>
+            <svg class="hidden sm:block absolute -right-6 top-0 w-4 h-4 text-[#a3e635]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1L14.6 9.4L23 12L14.6 14.6L12 23L9.4 14.6L1 12L9.4 9.4L12 1Z"/></svg>
+            <h2 class="font-display text-2xl sm:text-4xl font-extrabold text-[#181b2c]">
+              Layanan <span class="text-brand-600">Utama</span> Organisasi
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-500 leading-relaxed">
+              Solusi digital terpadu untuk pelayanan kaderisasi, administrasi surat SP/SK, publikasi berita, dan validasi data PC IPNU IPPNU Tulungagung.
+            </p>
+          </div>
+        </div>
+
+        <!-- Full-Width Flowing Wavy Violet & Lime Ribbon Behind the 4 Cards -->
+        <div class="relative mt-10">
+          <svg class="hidden sm:block absolute inset-x-0 top-1/2 -translate-y-1/2 w-full h-36 pointer-events-none" viewBox="0 0 1440 180" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M0,128 C240,55 460,65 720,95 C980,125 1200,115 1440,35 L1440,95 C1200,165 980,175 720,145 C460,115 240,105 0,175 Z" fill="var(--brand-600)"/>
+            <path d="M360,78 C540,65 650,92 860,110 L860,158 C650,140 540,115 360,126 Z" fill="#a3e635"/>
+          </svg>
+
+          <div class="max-w-6xl mx-auto px-4 sm:px-6 relative z-10">
+            <div id="quickGridContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5"></div>
+          </div>
+        </div>
+
+        <!-- Custom Dynamic Home Sections (No-Code Builder) -->
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 mt-8">
+          <div id="customHomeSections" class="space-y-4"></div>
+        </div>
+      </section>
+
+      <!-- SECTION 4: SPLIT MOBILE APP SHOWCASE + KATALOG PENGKADERAN & EVENT -->
+      <section id="eventsSection" class="max-w-6xl mx-auto px-4 sm:px-6 py-12 sm:py-16 space-y-12 overflow-x-clip">
+        <!-- Top Split Showcase ("Manage your finance through mobile app" equivalent) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+          <div class="lg:col-span-6 space-y-5 min-w-0">
+            <h2 class="font-display text-3xl sm:text-4xl font-extrabold text-[#181b2c] leading-[1.15]">
+              Kelola <span class="text-brand-600">Kaderisasi</span><br />
+              &amp; Presensi QR Lewat<br />
+              Satu Genggaman
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-500 leading-relaxed max-w-md">
+              Mulai pendaftaran Makesta, Lakmud, Lakut, pembayaran transfer &amp; QR manual, hingga pemindaian QR presensi multi-sesi oleh panitia langsung dari browser ponsel tanpa instalasi rumit.
+            </p>
+            <!-- Dual Dark Badge Buttons (Matches App Store / Google Play Buttons in Reference) -->
+            <div class="flex flex-wrap gap-3 pt-1">
+              <button onclick="navigateTo('login')" class="inline-flex items-center gap-3 px-4 py-2.5 rounded-xl bg-[#181b2c] hover:bg-slate-800 text-white text-left transition shadow-md cursor-pointer">
+                <span class="w-7 h-7 rounded-lg bg-white/10 flex items-center justify-center text-[#a3e635]">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M12 18h.01"/></svg>
+                </span>
+                <span>
+                  <span class="block text-[9px] uppercase tracking-wider text-white/65">Akses Cepat</span>
+                  <span class="block text-xs font-bold leading-tight">Portal Kader &amp; KTA</span>
+                </span>
+              </button>
+              <button onclick="navigateTo('verify')" class="inline-flex items-center gap-3 px-4 py-2.5 rounded-xl bg-[#181b2c] hover:bg-slate-800 text-white text-left transition shadow-md cursor-pointer">
+                <span class="w-7 h-7 rounded-lg bg-white/10 flex items-center justify-center text-brand-500">
+                  <svg class="w-4 h-4 text-[#c4b5fd]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+                </span>
+                <span>
+                  <span class="block text-[9px] uppercase tracking-wider text-white/65">Validasi Publik</span>
+                  <span class="block text-xs font-bold leading-tight">Cek Sertifikat &amp; NIA</span>
+                </span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Right 3D Smartphone Preview Card + Flowing Multicolor Ribbon -->
+          <div class="lg:col-span-6 relative flex items-center justify-center">
+            <!-- Soft Pastel Backdrop Tile -->
+            <div class="absolute w-64 h-60 sm:w-80 sm:h-72 rounded-[36px] bg-gradient-to-tr from-violet-100/85 via-white to-lime-100/85 -rotate-3" aria-hidden="true"></div>
+            <!-- Flowing Colorful Ribbon SVG -->
+            <svg class="hidden sm:block absolute right-4 top-1/2 -translate-y-1/2 w-48 h-40 pointer-events-none" viewBox="0 0 200 160" fill="none" aria-hidden="true">
+              <path d="M10 120 C70 20, 140 140, 190 35" stroke="url(#ribGrad1)" stroke-width="18" stroke-linecap="round"/>
+              <path d="M25 135 C85 45, 145 150, 195 60" stroke="#a3e635" stroke-width="10" stroke-linecap="round"/>
+              <defs>
+                <linearGradient id="ribGrad1" x1="0" y1="0" x2="200" y2="160" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#6338f6"/><stop offset="0.5" stop-color="#ec4899"/><stop offset="1" stop-color="#f59e0b"/>
+                </linearGradient>
+              </defs>
+            </svg>
+
+            <!-- Phone Frame -->
+            <div class="reveal-right relative z-10 w-60 sm:w-64 rounded-[34px] border-[6px] border-[#181b2c] bg-white p-3.5 shadow-2xl space-y-3">
+              <div class="w-16 h-1.5 rounded-full bg-slate-200 mx-auto"></div>
+              <div class="flex items-center justify-between text-[10px] font-bold text-slate-700 px-1">
+                <span>Portal Pelajar NU</span>
+                <span class="px-2 py-0.5 rounded-full bg-lime-100 text-lime-800">Online</span>
+              </div>
+              <!-- Purple Balance/Ticket Card Inside Phone -->
+              <div class="holo-card-dark holo-shimmer relative overflow-hidden rounded-2xl text-white p-3.5 space-y-2 shadow-md">
+                <div class="flex justify-between items-center text-[10px] text-white/85">
+                  <span>Tiket Pengkaderan</span>
+                  <span class="px-1.5 py-0.5 rounded bg-[#a3e635] text-[#181b2c] font-extrabold">RESMI</span>
+                </div>
+                <div class="font-display text-base font-extrabold text-white">LAKMUD PC 2026</div>
+                <div class="font-mono text-[10px] text-white/85">PAC • IPNU &amp; IPPNU</div>
+              </div>
+              <!-- Quick Circle Badges Inside Phone -->
+              <div class="space-y-1.5 px-1">
+                <div class="text-[10px] font-bold text-slate-400 uppercase">Organisasi &amp; Jenjang</div>
+                <div class="grid grid-cols-4 gap-1.5 text-center text-[9px] font-bold text-slate-700">
+                  <div class="p-1.5 rounded-xl bg-emerald-50 text-emerald-700">IPNU</div>
+                  <div class="p-1.5 rounded-xl bg-teal-50 text-teal-700">IPPNU</div>
+                  <div class="p-1.5 rounded-xl bg-violet-50 text-violet-700">CBP</div>
+                  <div class="p-1.5 rounded-xl bg-amber-50 text-amber-700">KPP</div>
+                </div>
+              </div>
+              <button onclick="scrollToSection('publicEventsGrid')" class="w-full py-2 rounded-full bg-brand-600 text-white text-[11px] font-bold cursor-pointer">
+                Pilih Agenda Kegiatan
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Interactive Event Catalog & Filter Bar -->
+        <div class="porcelain-card rounded-[30px] p-5 sm:p-7 space-y-5">
+          <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+            <div>
+              <span class="inline-block px-3 py-1 rounded-full bg-brand-50 text-brand-700 text-[11px] font-bold mb-1.5">Registrasi Online &amp; Tiket QR</span>
+              <h3 class="font-display text-xl sm:text-2xl font-extrabold text-[#181b2c]">Agenda &amp; Pendaftaran Pengkaderan</h3>
+              <p class="text-xs text-slate-500">Kegiatan resmi PC, PAC, Ranting, dan Komisariat se-Kabupaten Tulungagung</p>
+            </div>
+            <div class="flex flex-wrap gap-2.5">
+              <label class="sr-only" for="eventSearchInput">Cari kegiatan atau PAC</label>
+              <input id="eventSearchInput" type="text" placeholder="Cari kegiatan atau PAC..." class="px-4 py-2.5 rounded-full bg-slate-50 border border-slate-200/90 text-xs w-full sm:w-48" />
+              <label class="sr-only" for="eventOrgFilter">Filter Organisasi</label>
+              <select id="eventOrgFilter" class="px-4 py-2.5 rounded-full bg-slate-50 border border-slate-200/90 text-xs font-bold text-[#181b2c]">
+                <option value="all">IPNU &amp; IPPNU</option>
+                <option value="IPNU">IPNU</option>
+                <option value="IPPNU">IPPNU</option>
+              </select>
+              <label class="sr-only" for="eventTypeFilter">Filter Jenjang</label>
+              <select id="eventTypeFilter" class="px-4 py-2.5 rounded-full bg-slate-50 border border-slate-200/90 text-xs font-medium">
+                <option value="all">Semua Kategori</option>
+                <option value="Makesta">Makesta</option>
+                <option value="Lakmud">Lakmud</option>
+                <option value="Lakut">Lakut</option>
+                <option value="Diklatama">Diklatama</option>
+                <option value="Media & Jurnalistik">Media &amp; Jurnalistik</option>
+                <option value="Olahraga & Seni">Olahraga &amp; Seni</option>
+                <option value="Keagamaan / PHBI">Keagamaan / PHBI</option>
+                <option value="Sosial & Ekologi">Sosial &amp; Ekologi</option>
+                <option value="Seminar / Lomba">Seminar / Lomba</option>
+                <option value="Rapat / Konferensi">Rapat / Konferensi</option>
+                <option value="Event">Lainnya / Umum</option>
+              </select>
+            </div>
+          </div>
+          <div id="publicEventsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+        </div>
+      </section>
+
+      <!-- SECTION 6: "WHAT OUR CUSTOMER SAY" -> KABAR PELAJAR NU, BANK PEDOMAN, 19 PAC & ASPIRASI -->
+      <section id="beritaSection" class="max-w-6xl mx-auto px-4 sm:px-6 py-12 sm:py-16 space-y-12">
+        <!-- Centered Header Matching Kard Testimonial Section -->
+        <div class="text-center max-w-xl mx-auto space-y-2.5 relative">
+          <svg class="hidden sm:block absolute -left-6 top-2 w-5 h-5 text-[#181b2c]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1L14.6 9.4L23 12L14.6 14.6L12 23L9.4 14.6L1 12L9.4 9.4L12 1Z"/></svg>
+          <span class="hidden sm:block absolute -right-4 top-1 w-3.5 h-3.5 rounded-full bg-brand-200" aria-hidden="true"></span>
+          <h2 class="font-display text-3xl sm:text-4xl font-extrabold text-[#181b2c]">
+            Kabar &amp; <span class="text-brand-600">Inspirasi</span> Pelajar NU
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-500">
+            Liputan kegiatan cabang, opini kader, serta bank pedoman resmi IPNU &amp; IPPNU Tulungagung
+          </p>
+        </div>
+
+        <!-- News Filter Pill Bar -->
+        <div class="flex flex-wrap items-center justify-center gap-2.5">
+          <label class="sr-only" for="newsSearchInput">Cari berita</label>
+          <input id="newsSearchInput" type="text" placeholder="Cari berita liputan..." class="px-4 py-2.5 rounded-full bg-white border border-slate-200/90 text-xs w-52 shadow-2xs" />
+          <label class="sr-only" for="newsOrgFilter">Filter Organisasi Berita</label>
+          <select id="newsOrgFilter" class="px-4 py-2.5 rounded-full bg-white border border-slate-200/90 text-xs font-bold text-[#181b2c] shadow-2xs">
+            <option value="all">IPNU &amp; IPPNU</option>
+            <option value="IPNU">IPNU</option>
+            <option value="IPPNU">IPPNU</option>
+          </select>
+          <label class="sr-only" for="newsTagFilter">Filter Rubrik Berita</label>
+          <select id="newsTagFilter" class="px-4 py-2.5 rounded-full bg-white border border-slate-200/90 text-xs font-medium shadow-2xs">
+            <option value="all">Semua Rubrik</option>
+            <option value="Cabang">Cabang</option>
+            <option value="PAC">PAC / Wilayah</option>
+            <option value="Pengkaderan">Pengkaderan</option>
+            <option value="Opini">Opini Pelajar</option>
+          </select>
+        </div>
+
+        <!-- News Cards Grid (3-Column Porcelain Cards Like Kard Testimonials) -->
+        <div id="publicNewsContainer" class="grid grid-cols-1 md:grid-cols-3 gap-5"></div>
+
+        <!-- Pedoman & Direktori 19 PAC -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-4">
+          <!-- Buku Saku & Bank Pedoman -->
+          <div id="pedomanSection" class="lg:col-span-4 porcelain-card rounded-[28px] p-6 space-y-4">
+            <div class="flex items-center justify-between">
+              <div>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-brand-600">Arsip Resmi</span>
+                <h3 class="font-display text-lg font-extrabold text-[#181b2c]">Buku Saku &amp; Pedoman</h3>
+              </div>
+              <span class="w-9 h-9 rounded-2xl bg-brand-50 text-brand-600 flex items-center justify-center" aria-hidden="true">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+              </span>
+            </div>
+            <div id="publicGuidelinesContainer" class="space-y-2.5"></div>
+          </div>
+
+          <!-- Direktori PAC & Sebaran Kader -->
+          <div id="pacDirectorySection" class="lg:col-span-8 porcelain-card rounded-[28px] p-6 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-brand-600">Jaringan Wilayah</span>
+                <h3 class="font-display text-lg font-extrabold text-[#181b2c]">Direktori PAC, Periode &amp; Status SP</h3>
+              </div>
+              <div id="pacStatsSummary" class="flex flex-wrap gap-1.5 text-xs"></div>
+            </div>
+            <!-- Filter Status SP/SK PAC -->
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <select id="publicPacStatusFilter" aria-label="Filter status SP PAC" class="px-3.5 py-2 rounded-full bg-slate-50 border border-slate-200 font-semibold">
+                <option value="all">Semua Status SP/SK</option>
+                <option value="aktif">Aktif</option>
+                <option value="segera_habis">Segera Habis</option>
+                <option value="demisioner">Demisioner</option>
+              </select>
+            </div>
+            <div id="publicPacGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5 text-xs max-h-[340px] overflow-y-auto pr-1"></div>
+          </div>
+        </div>
+
+        <!-- Perpustakaan Digital NUPEDIA (Di atas Kotak Aspirasi) -->
+        <div class="reveal space-y-6 pt-4">
+          <div class="flex flex-wrap items-end justify-between gap-3">
+            <div class="space-y-1">
+              <span class="inline-block px-3 py-1 rounded-full bg-brand-50 text-brand-700 text-[11px] font-extrabold uppercase tracking-wider">Perpustakaan Digital</span>
+              <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-[#181b2c]">Jelajahi <span class="text-brand-600">NUPEDIA</span></h2>
+              <p class="text-xs sm:text-sm text-slate-500">Sejarah NU, IPNU, IPPNU, Aswaja, amaliyah, dan panduan keorganisasian dalam satu rak bacaan.</p>
+            </div>
+            <button type="button" onclick="openNupediaItem(null)" class="magnetic-btn px-5 py-2.5 rounded-full bg-[#181b2c] hover:bg-brand-600 text-[#a3e635] hover:text-white text-xs font-extrabold transition cursor-pointer">
+              Buka Perpustakaan NUPEDIA &rarr;
+            </button>
+          </div>
+          <div id="nupediaTeaserMount"></div>
+        </div>
+
+        <!-- Kotak Aspirasi Kader -->
+        <div id="aspirationSection" class="porcelain-card rounded-[30px] p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+          <div class="lg:col-span-5 space-y-2.5">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-lime-100 text-lime-900 text-xs font-bold">
+              <span class="w-2 h-2 rounded-full bg-lime-600"></span>
+              Suara &amp; Pendampingan Kader
+            </span>
+            <h3 class="font-display text-2xl font-extrabold text-[#181b2c]">Kotak Aspirasi PAC, Ranting &amp; Komisariat</h3>
+            <p class="text-xs sm:text-sm text-slate-500 leading-relaxed">
+              Sampaikan usulan program, permohonan pelatih pengkaderan, atau pendampingan pembentukan PR/PK langsung ke Pengurus Cabang.
+            </p>
+          </div>
+          <form id="publicAspirationForm" class="lg:col-span-7 space-y-3 text-xs">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <select id="aspOrg" aria-label="Pilih Organisasi" class="px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 font-bold">
+                <option value="IPNU">IPNU</option>
+                <option value="IPPNU">IPPNU</option>
+              </select>
+              <input id="aspName" type="text" required placeholder="Nama Lengkap" class="px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200" />
+              <div>
+                <select id="aspPac" aria-label="Pilih Asal PAC" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200"></select>
+                <input id="aspPacManual" type="text" placeholder="Ketik asal PAC/Komisariat..." class="hidden w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 mt-1.5" />
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <input id="aspWa" type="text" placeholder="No. WhatsApp (opsional)" class="px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200" />
+              <div>
+                <select id="aspCategory" aria-label="Kategori Aspirasi" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200">
+                  <option>Saran &amp; Aspirasi</option>
+                  <option>Pendampingan PK / PR</option>
+                  <option>Permintaan Pelatih</option>
+                  <option>Pengaduan Teknis Web</option>
+                  <option value="__manual__">Lainnya (Ketik Manual...)</option>
+                </select>
+                <input id="aspCategoryManual" type="text" placeholder="Ketik kategori aspirasi..." class="hidden w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 mt-1.5" />
+              </div>
+            </div>
+            <textarea id="aspMessage" rows="2" required placeholder="Tulis pesan atau aspirasi rekan/rekanita..." class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200"></textarea>
+            <button type="submit" class="px-6 py-3 rounded-full bg-brand-600 hover:bg-brand-700 text-white font-bold shadow-md transition cursor-pointer">
+              Kirim Aspirasi ke PC
+            </button>
+          </form>
+        </div>
+      </section>
+    </div>
+
+    <!-- ==================== INTERNAL VIEWS CONTAINER ==================== -->
+    <div class="max-w-6xl mx-auto px-4 sm:px-6">
+
+      <!-- TENTANG, VISI MISI & STRUKTUR ORGANISASI UTUH -->
+      <section id="view-about-org" class="view-section hidden py-8">
+        <div id="aboutOrgMount"></div>
+      </section>
+
+      <!-- HALAMAN KHUSUS CHART STATISTIK ANGGOTA -->
+      <section id="view-stats" class="view-section hidden py-8">
+        <div id="statsPageMount"></div>
+      </section>
+
+      <!-- HALAMAN NUPEDIA (PERPUSTAKAAN & READER) -->
+      <section id="view-nupedia" class="view-section hidden py-8">
+        <div id="nupediaPageMount"></div>
+      </section>
+
+      <!-- DETAIL BERITA -->
+      <section id="view-news-detail" class="view-section hidden py-8 space-y-6">
+        <div class="flex items-center justify-between">
+          <button onclick="navigateTo('public', 'beritaSection')" class="px-4 py-2.5 rounded-full bg-white border border-slate-200 text-xs font-bold hover:border-brand-500 cursor-pointer">&larr; Kembali ke Kabar Pelajar</button>
+          <button onclick="copyCurrentNewsLink()" class="px-4 py-2.5 rounded-full bg-brand-50 text-brand-700 border border-brand-200 text-xs font-bold cursor-pointer">Salin Link Berita</button>
+        </div>
+        <article id="newsDetailArticle" class="porcelain-card rounded-[28px] overflow-hidden"></article>
+        <section class="space-y-3">
+          <h3 class="font-display text-base font-extrabold text-[#181b2c]">Berita Terkait Lainnya</h3>
+          <div id="relatedNewsGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-4"></div>
+        </section>
+      </section>
+
+      <!-- MODUL DINAMIS -->
+      <section id="view-custom-page" class="view-section hidden py-8 space-y-5">
+        <button onclick="navigateTo('public')" class="px-4 py-2.5 rounded-full bg-white border border-slate-200 text-xs font-bold hover:border-brand-500 cursor-pointer">&larr; Kembali ke Beranda</button>
+        <article id="customModuleArticle" class="porcelain-card rounded-[28px] p-6 sm:p-8 space-y-4"></article>
+      </section>
+
+      <!-- LOGIN PORTAL -->
+      <section id="view-login" class="view-section hidden py-10">
+        <div class="max-w-md mx-auto porcelain-card rounded-[32px] p-7 sm:p-8 space-y-6">
+          <div id="loginAlertBox" class="hidden p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 text-xs"></div>
+          <div class="text-center space-y-2">
+            <div class="w-12 h-12 rounded-2xl bg-[#181b2c] text-[#a3e635] font-display font-extrabold text-sm flex items-center justify-center mx-auto shadow-md">NU</div>
+            <h1 class="font-display text-xl font-extrabold text-[#181b2c] pt-1">Masuk Portal Pelajar NU</h1>
+            <p class="text-xs text-slate-500">Akses sesuai peran: Kader, Admin PAC/PR/PK, Panitia Event, atau Admin Utama PC</p>
+          </div>
+
+          <form id="loginForm" class="space-y-3.5 text-xs">
+            <div>
+              <label for="loginEmail" class="block text-slate-700 font-semibold mb-1.5">Email / Username / NIA / NIK</label>
+              <input id="loginEmail" type="text" autocomplete="username" required placeholder="Contoh: fauzi_ipnu atau 13.04.02.26.01928" class="w-full px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200" />
+            </div>
+            <div>
+              <label for="loginPassword" class="block text-slate-700 font-semibold mb-1.5">Password</label>
+              <input id="loginPassword" type="password" autocomplete="current-password" required placeholder="••••••••" class="w-full px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200" />
+            </div>
+            <div id="loginErrorBox" class="hidden text-rose-600 text-xs font-medium"></div>
+            <button type="submit" class="w-full py-3 rounded-full bg-brand-600 text-white font-bold hover:bg-brand-700 shadow-md transition cursor-pointer">Masuk ke Dashboard</button>
+            <div class="text-center text-[11px] text-slate-500 pt-1">
+              Belum punya akun anggota? <button type="button" onclick="navigateTo('register-member')" class="text-brand-600 font-bold underline cursor-pointer">Daftar Anggota Baru</button>
+            </div>
+          </form>
+
+          <div id="localDemoLoginBox" class="hidden pt-4 border-t border-slate-200/80 space-y-2.5 text-xs">
+            <div class="font-bold text-slate-500">Mode Preview Lokal — Uji Cepat Peran:</div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <button onclick="demoLogin('admin_main')" class="p-3 rounded-2xl bg-slate-50 border border-slate-200 hover:border-brand-500 text-left font-bold text-brand-700 transition cursor-pointer">Admin Utama (PC)</button>
+              <button onclick="demoLogin('admin_pac')" class="p-3 rounded-2xl bg-slate-50 border border-slate-200 hover:border-brand-500 text-left font-bold text-sky-700 transition cursor-pointer">Admin PAC Boyolangu</button>
+              <button onclick="demoLogin('admin_event')" class="p-3 rounded-2xl bg-slate-50 border border-slate-200 hover:border-brand-500 text-left font-bold text-amber-700 transition cursor-pointer">Panitia Event</button>
+              <button onclick="demoLogin('kader')" class="p-3 rounded-2xl bg-slate-50 border border-slate-200 hover:border-brand-500 text-left font-bold text-[#181b2c] transition cursor-pointer">Kader (Ahmad Fauzi)</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PENDAFTARAN ANGGOTA BARU (WAJIB SEBELUM DAFTAR EVENT • FOTO FORMAL AUTO-KOMPRES) -->
+      <section id="view-register-member" class="view-section hidden py-8">
+        <div class="max-w-2xl mx-auto porcelain-card rounded-[32px] p-6 sm:p-8 space-y-5">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div class="space-y-1">
+              <span class="inline-block px-3 py-1 rounded-full bg-brand-50 text-brand-700 text-xs font-bold">Keanggotaan Resmi (Anti-Duplikat)</span>
+              <h1 class="font-display text-2xl font-extrabold text-[#181b2c]">Pendaftaran Anggota IPNU / IPPNU</h1>
+              <p class="text-xs text-slate-500">Daftar satu kali untuk mendapatkan NIA &amp; KTA Digital. Wajib terdaftar sebagai anggota sebelum mengikuti event.</p>
+            </div>
+            <button onclick="navigateTo('public')" class="px-4 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-xs font-bold cursor-pointer">&larr; Beranda</button>
+          </div>
+
+          <form id="publicMemberRegForm" class="space-y-3.5 text-xs">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="mrOrg" class="block font-bold text-slate-700 mb-1">Organisasi *</label>
+                <select id="mrOrg" required class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 font-bold text-brand-700">
+                  <option value="IPNU">IPNU (Putra)</option>
+                  <option value="IPPNU">IPPNU (Putri)</option>
+                </select>
+              </div>
+              <div>
+                <label for="mrTingkatan" class="block font-bold text-slate-700 mb-1">Daftar Sebagai / Tingkatan *</label>
+                <select id="mrTingkatan" required class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 font-bold">
+                  <option value="Ranting">Anggota / Pengurus Ranting (PR)</option>
+                  <option value="PAC">Anggota / Pengurus PAC (Kecamatan)</option>
+                  <option value="PC">Anggota / Pengurus PC (Cabang)</option>
+                  <option value="Komisariat">Anggota / Pengurus Komisariat (PK)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="mrName" class="block font-bold text-slate-700 mb-1">Nama Lengkap (Sesuai KTP/Ijazah) *</label>
+                <input id="mrName" type="text" required placeholder="Nama lengkap..." class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200" />
+              </div>
+              <div>
+                <label for="mrNik" class="block font-bold text-slate-700 mb-1">NIK (16 Digit — opsional)</label>
+                <input id="mrNik" type="text" maxlength="16" placeholder="3504xxxxxxxxxxxx" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 font-mono" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="mrPac" class="block font-bold text-slate-700 mb-1">Asal PAC / Wilayah *</label>
+                <select id="mrPac" required class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200"></select>
+                <input id="mrPacManual" type="text" placeholder="Ketik asal wilayah/PAC..." class="hidden w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 mt-1.5" />
+              </div>
+              <div>
+                <label for="mrPrPk" class="block font-bold text-slate-700 mb-1">Nama Ranting (PR) / Komisariat (PK)</label>
+                <input id="mrPrPk" type="text" placeholder="Contoh: PR Beji / PK MAN 2" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label for="mrWa" class="block font-bold text-slate-700 mb-1">No. WhatsApp Aktif *</label>
+                <input id="mrWa" type="text" required placeholder="08xxxxxxxxxx" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200" />
+              </div>
+              <div>
+                <label for="mrJenjang" class="block font-bold text-slate-700 mb-1">Jenjang Kaderisasi</label>
+                <select id="mrJenjang" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200">
+                  <option value="Calon">Calon Anggota (Belum Makesta)</option>
+                  <option value="Makesta">Alumni Makesta</option>
+                  <option value="Lakmud">Alumni Lakmud</option>
+                  <option value="Lakut">Alumni Lakut</option>
+                </select>
+              </div>
+              <div>
+                <label for="mrShirt" class="block font-bold text-slate-700 mb-1">Ukuran Kaos</label>
+                <select id="mrShirt" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200">
+                  <option value="M">M</option>
+                  <option value="S">S</option>
+                  <option value="L" selected>L</option>
+                  <option value="XL">XL</option>
+                  <option value="XXL">XXL</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Akun Login Anggota (Username & Password) -->
+            <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
+              <div class="font-bold text-[#181b2c]">Akun Login Dashboard Anggota (Wajib) *</div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label for="mrUsername" class="block text-slate-600 font-semibold mb-1">Username *</label>
+                  <input id="mrUsername" type="text" required minlength="3" placeholder="contoh: ahmad_fauzi" class="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-slate-200 font-mono" />
+                </div>
+                <div>
+                  <label for="mrPassword" class="block text-slate-600 font-semibold mb-1">Password *</label>
+                  <input id="mrPassword" type="password" required minlength="3" placeholder="Minimal 3 karakter" class="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-slate-200" />
+                </div>
+              </div>
+              <p class="text-[10px] text-slate-500">Nantinya Anda bisa login menggunakan <strong>Username</strong>, <strong>NIA</strong>, atau <strong>NIK</strong> beserta password ini.</p>
+            </div>
+
+            <!-- WAJIB Upload Foto Formal + Auto-Kompres Web -->
+            <div class="p-4 rounded-2xl bg-brand-50/70 border border-brand-200 flex flex-col sm:flex-row items-center gap-4">
+              <div id="mrPhotoPreviewBox" class="w-24 h-32 rounded-2xl bg-white border-2 border-dashed border-brand-600/40 flex items-center justify-center overflow-hidden shrink-0 text-[10px] text-slate-400 text-center p-2">
+                Foto Formal 3x4
+              </div>
+              <div class="flex-1 space-y-2 text-center sm:text-left">
+                <div class="font-bold text-[#181b2c]">Upload Foto Formal Anggota (Wajib) *</div>
+                <p class="text-[11px] text-slate-600">Foto akan <strong>dikompres otomatis</strong> oleh browser (&le; 65 KB) agar hemat penyimpanan &amp; cepat dimuat di KTA / ID Card.</p>
+                <label class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-brand-600 hover:bg-brand-700 text-white font-bold cursor-pointer shadow-xs">
+                  <span>Pilih Foto Formal</span>
+                  <input id="mrPhotoInput" type="file" accept="image/*" class="hidden" />
+                </label>
+                <div id="mrPhotoInfo" class="text-[11px] font-semibold text-brand-700">Belum ada foto dipilih.</div>
+                <input id="mrPhotoDataUrl" type="hidden" />
+              </div>
+            </div>
+
+            <button type="submit" class="w-full py-3.5 rounded-full bg-brand-600 hover:bg-brand-700 text-white font-bold shadow-md cursor-pointer">
+              Simpan &amp; Terbitkan NIA Anggota
+            </button>
+          </form>
+
+          <!-- Hasil Registrasi Anggota -->
+          <div id="memberRegSuccessBox" class="hidden p-5 rounded-3xl bg-emerald-50 border border-emerald-200 space-y-4 text-center">
+            <div class="font-display text-lg font-extrabold text-emerald-900">Pendaftaran Anggota Berhasil!</div>
+            <div id="memberRegSuccessDetail" class="text-xs text-emerald-800 space-y-1"></div>
+            <div class="flex flex-wrap justify-center gap-2.5">
+              <button onclick="navigateTo('public', 'eventsSection')" class="px-5 py-2.5 rounded-full bg-brand-600 text-white text-xs font-bold cursor-pointer">Lanjut Daftar Event</button>
+              <button onclick="navigateTo('kader')" class="px-5 py-2.5 rounded-full bg-[#181b2c] text-[#a3e635] text-xs font-bold cursor-pointer">Buka KTA &amp; Portal Anggota</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PORTAL KADER (HOLOGRAPHIC KTA CARD + NOTIFIKASI + RIWAYAT TRANSFER) -->
+      <section id="view-kader" class="view-section hidden py-8 space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div class="lg:col-span-5 space-y-5">
+            <div class="holo-card holo-shimmer rounded-[28px] p-6 space-y-5 relative overflow-hidden">
+              <div class="flex justify-between items-start">
+                <div>
+                  <div id="kaderCardOrgLabel" class="text-[11px] text-brand-700 uppercase font-extrabold tracking-wider">KTA Digital IPNU</div>
+                  <div class="font-display text-base font-extrabold text-[#181b2c]">PC IPNU IPPNU Tulungagung</div>
+                </div>
+                <span id="kaderCardTingkatanBadge" class="px-2.5 py-1 rounded-full bg-[#181b2c] text-[#a3e635] text-[10px] font-extrabold">AKTIF</span>
+              </div>
+              <div class="flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div id="kaderCardPhotoWrap" class="w-14 h-[72px] rounded-xl bg-white border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center text-[10px] font-bold text-slate-400">FOTO</div>
+                  <div class="min-w-0">
+                    <div id="kaderCardName" class="font-display text-base font-extrabold text-[#181b2c] truncate">-</div>
+                    <div id="kaderCardMeta" class="font-mono text-[11px] text-slate-600 mt-0.5 break-all">-</div>
+                  </div>
+                </div>
+                <div id="kaderCardQrBox" class="w-[72px] h-[72px] p-1.5 rounded-2xl bg-white border border-slate-200 shadow-xs shrink-0"></div>
+              </div>
+              <div class="bg-white/90 border border-white rounded-2xl p-3.5 text-xs flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div class="font-bold text-brand-700" id="kaderCardJenjang">Jenjang: -</div>
+                  <div id="kaderCardStatusLine" class="text-[11px] font-semibold text-emerald-700 mt-0.5">Status Keaktifan: Aktif</div>
+                </div>
+                <button onclick="previewMyKta()" class="px-4 py-2 rounded-full bg-[#181b2c] text-[#a3e635] text-[11px] font-extrabold cursor-pointer">Cetak KTA Digital</button>
+              </div>
+            </div>
+
+            <!-- Pusat Notifikasi Anggota -->
+            <div class="porcelain-card rounded-[28px] p-5 space-y-3">
+              <h2 class="font-display text-sm font-extrabold text-[#181b2c]">Pusat Notifikasi &amp; Status Saya</h2>
+              <div id="kaderNotificationsList" class="space-y-2 text-xs max-h-60 overflow-y-auto"></div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-7 porcelain-card rounded-[28px] p-6 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="font-display text-base font-extrabold text-[#181b2c]">Riwayat Event, Transfer &amp; Nota Saya</h2>
+                <p class="text-xs text-slate-500">Pembayaran yang belum lunas tetap tersimpan — klik Lanjutkan Pembayaran atau Download Nota kapan saja.</p>
+              </div>
+              <button onclick="navigateTo('public', 'eventsSection')" class="px-4 py-2 rounded-full bg-brand-600 text-white text-xs font-bold cursor-pointer">+ Daftar Event</button>
+            </div>
+            <div id="kaderRegistrationsList" class="space-y-3 text-xs"></div>
+          </div>
+        </div>
+
+        <!-- Chat Langsung Anggota ke Admin PC, PAC & Panitia Event -->
+        <div class="space-y-2.5">
+          <div>
+            <h2 class="font-display text-base font-extrabold text-[#181b2c]">Pesan Langsung ke Pengurus (Admin PC, PAC &amp; Event)</h2>
+            <p class="text-xs text-slate-500">Butuh bantuan KTA, pendaftaran event, atau koordinasi? Chat langsung pengurus terkait di bawah ini.</p>
+          </div>
+          <div id="kaderAdminChatMount"></div>
+        </div>
+      </section>
+
+      <!-- ADMIN UTAMA (PC) -->
+      <section id="view-admin-main" class="view-section hidden py-8 space-y-5">
+        <div class="navy-surface rounded-[28px] p-6 text-white flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <span class="inline-block px-2.5 py-0.5 rounded-full bg-white/10 text-[#a3e635] text-[11px] font-bold mb-1">Super Admin Control</span>
+            <h1 class="font-display text-xl font-extrabold">Pusat Kendali Admin Utama (PC Tulungagung)</h1>
+            <p class="text-xs text-white/70">Kelola penomoran NIA &amp; SP IPNU/IPPNU, studio berita, slider, desainer sertifikat/ID card, &amp; database kader</p>
+          </div>
+          <div class="flex flex-wrap gap-2 text-xs">
+            <button onclick="downloadExport('kaders')" class="px-4 py-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white font-bold transition cursor-pointer">Export Kader (CSV)</button>
+            <button onclick="downloadExport('registrations')" class="px-4 py-2.5 rounded-full bg-[#a3e635] text-[#181b2c] font-extrabold transition cursor-pointer">Export Peserta Event</button>
+          </div>
+        </div>
+
+        <!-- 10 Sub-Tabs Admin Utama -->
+        <div class="flex flex-wrap gap-1.5 pb-1 text-xs">
+          <button onclick="switchMainAdminTab('acc')" data-mtab="acc" class="mtab-btn px-3.5 py-2 rounded-full bg-brand-600 text-white font-bold cursor-pointer">1. Ringkasan, Event &amp; SP</button>
+          <button onclick="switchMainAdminTab('news')" data-mtab="news" class="mtab-btn px-3.5 py-2 rounded-full bg-white border border-slate-200 font-semibold cursor-pointer">2. Studio Berita</button>
+          <button onclick="switchMainAdminTab('slider')" data-mtab="slider" class="mtab-btn px-3.5 py-2 rounded-full bg-white border border-slate-200 font-semibold cursor-pointer">3. Slider Beranda</button>
+          <button onclick="switchMainAdminTab('cert')" data-mtab="cert" class="mtab-btn px-3.5 py-2 rounded-full bg-white border border-slate-200 font-semibold cursor-pointer">4. Sertifikat &amp; ID Card</button>
+          <button onclick="switchMainAdminTab('kaders')" data-mtab="kaders" class="mtab-btn px-3.5 py-2 rounded-full bg-white border border-slate-200 font-semibold cursor-pointer">5. Data Kader &amp; CSV</button>
+          <button onclick="switchMainAdminTab('wilayah')" data-mtab="wilayah" class="mtab-btn px-3.5 py-2 rounded-full bg-white border border-slate-200 font-semibold cursor-pointer">6. Wilayah PAC</button>
+          <button onclick="switchMainAdminTab('guidelines')" data-mtab="guidelines" class="mtab-btn px-3.5 py-2 rounded-full bg-white border border-slate-200 font-semibold cursor-pointer">7. Pedoman &amp; Buku Saku</button>
+          <button onclick="switchMainAdminTab('builder')" data-mtab="builder" class="mtab-btn px-3.5 py-2 rounded-full bg-white border border-slate-200 font-semibold cursor-pointer">8. Fitur Dinamis</button>
+          <button onclick="switchMainAdminTab('settings')" data-mtab="settings" class="mtab-btn px-3.5 py-2 rounded-full bg-white border border-slate-200 font-semibold cursor-pointer">9. Pengaturan, Tema &amp; NIA</button>
+          <button onclick="switchMainAdminTab('users')" data-mtab="users" class="mtab-btn px-3.5 py-2 rounded-full bg-white border border-slate-200 font-semibold cursor-pointer">10. Akun Admin</button>
+          <button onclick="switchMainAdminTab('org')" data-mtab="org" class="mtab-btn px-3.5 py-2 rounded-full bg-white border border-slate-200 font-semibold cursor-pointer">11. Profil &amp; Struktur</button>
+          <button onclick="switchMainAdminTab('chat')" data-mtab="chat" class="mtab-btn px-3.5 py-2 rounded-full bg-white border border-slate-200 font-semibold cursor-pointer">12. Chat Admin</button>
+          <button onclick="switchMainAdminTab('nupedia')" data-mtab="nupedia" class="mtab-btn px-3.5 py-2 rounded-full bg-white border border-slate-200 font-semibold cursor-pointer">13. NUPEDIA</button>
+        </div>
+
+        <!-- TAB 1: Ringkasan, ACC Event (dari Admin Event) & Pengajuan Surat -->
+        <div id="mtab-acc" class="mtab-panel space-y-4 text-xs">
+          <div id="adminSummaryCards" class="grid grid-cols-2 sm:grid-cols-4 gap-3.5"></div>
+          <div class="p-3.5 rounded-2xl bg-brand-50 border border-brand-200 text-brand-700 font-medium">
+            <strong>Alur Resmi Event:</strong> Pembuatan event &amp; form pendaftaran hanya dilakukan melalui akun <strong>Admin Event</strong> (buat akun di <strong>Tab 10. Akun Admin</strong>). Admin Utama PC bertugas <strong>ACC / Revisi / Tolak</strong> tayangnya event di dashboard utama.
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="space-y-4">
+              <div class="porcelain-card rounded-3xl p-5 space-y-3">
+                <h3 class="font-display text-base font-extrabold">Antrean ACC Event dari Admin Event</h3>
+                <div id="pendingEventsContainer" class="space-y-2.5"></div>
+              </div>
+              <div class="porcelain-card rounded-3xl p-5 space-y-3">
+                <h3 class="font-display text-base font-extrabold">Semua Event Tayang &amp; Arsip (Bisa Hapus / Tarik)</h3>
+                <div id="adminAllEventsList" class="space-y-2 max-h-64 overflow-y-auto"></div>
+              </div>
+            </div>
+            <div class="porcelain-card rounded-3xl p-5 space-y-3 h-fit">
+              <h3 class="font-display text-base font-extrabold">Pengajuan Surat / SP dari PAC &amp; PR</h3>
+              <div id="adminSubmissionsList" class="space-y-2.5 max-h-[460px] overflow-y-auto"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: STUDIO BERITA -->
+        <div id="mtab-news" class="mtab-panel hidden space-y-4 text-xs">
+          <div id="mainNewsStudioMount"></div>
+        </div>
+
+        <!-- TAB 3: SLIDER FLEKSIBEL -->
+        <div id="mtab-slider" class="mtab-panel hidden grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs">
+          <div class="porcelain-card rounded-3xl p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 id="sliderFormTitle" class="font-display text-base font-extrabold">Tambah / Edit Slide Pengumuman Hero</h3>
+              <button type="button" onclick="resetSliderForm()" class="text-slate-500 hover:text-slate-800 cursor-pointer">Reset</button>
+            </div>
+            <form id="addSliderForm" class="space-y-2.5">
+              <input id="slideEditId" type="hidden" />
+              <div class="grid grid-cols-2 gap-2">
+                <input id="slideBadgeIn" type="text" required placeholder="Label Badge" class="px-3 py-2 rounded-xl border border-slate-200 bg-white" />
+                <input id="slideCtaIn" type="text" value="Lihat Detail" placeholder="Teks Tombol" class="px-3 py-2 rounded-xl border border-slate-200 bg-white" />
+              </div>
+              <input id="slideTitleIn" type="text" required placeholder="Judul Pengumuman Utama" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white" />
+              <input id="slideDescIn" type="text" placeholder="Deskripsi singkat slide..." class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white" />
+              <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+                <label class="block font-semibold text-slate-700">Aksi Saat Tombol Slide Diklik:</label>
+                <select id="slideActionType" onchange="toggleSlideActionFields()" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white">
+                  <option value="event">Buka Form Pendaftaran Event</option>
+                  <option value="link">Buka Link Eksternal (Drive Foto / Google Form / Grup WA)</option>
+                  <option value="news">Buka Halaman Artikel Berita</option>
+                  <option value="none">Tanpa Tombol</option>
+                </select>
+                <select id="slideTargetEvent" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white"></select>
+                <select id="slideTargetNews" class="hidden w-full px-3 py-2 rounded-xl border border-slate-200 bg-white"></select>
+                <input id="slideActionUrl" type="text" placeholder="Tempel URL tujuan (https://...)" class="hidden w-full px-3 py-2 rounded-xl border border-slate-200 bg-white" />
+              </div>
+              <div class="flex gap-2">
+                <input id="slideImgIn" type="text" value="./assets/slide-lakmud.svg" placeholder="URL Foto atau Upload →" class="flex-1 px-3 py-2 rounded-xl border border-slate-200 bg-white" />
+                <label class="px-3 py-2 rounded-xl bg-slate-100 border border-slate-200 font-semibold cursor-pointer shrink-0">
+                  Upload Foto
+                  <input id="slideFileUpload" type="file" accept="image/*" class="hidden" />
+                </label>
+              </div>
+              <button type="submit" class="w-full py-2.5 rounded-full bg-brand-600 text-white font-bold hover:bg-brand-700 cursor-pointer">Simpan Slide</button>
+            </form>
+          </div>
+
+          <div class="porcelain-card rounded-3xl p-5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="font-display text-base font-extrabold">Urutan &amp; Kecepatan Slider</h3>
+              <select id="sliderSpeedSelect" onchange="updateSliderSpeed(this.value)" class="px-3 py-1.5 rounded-full border border-slate-200 bg-white">
+                <option value="3000">Ganti tiap 3 detik</option>
+                <option value="5000" selected>Ganti tiap 5 detik</option>
+                <option value="8000">Ganti tiap 8 detik</option>
+              </select>
+            </div>
+            <div id="adminSlidersList" class="space-y-2"></div>
+          </div>
+        </div>
+
+        <!-- TAB 4: DESAINER SERTIFIKAT & ID CARD VISUAL -->
+        <div id="mtab-cert" class="mtab-panel hidden space-y-4 text-xs">
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="switchTemplateDesignerMode('cert')" id="btnSwitchDesignCert" class="px-5 py-2.5 rounded-full bg-brand-600 text-white font-bold cursor-pointer">Desainer Template E-Sertifikat</button>
+            <button type="button" onclick="switchTemplateDesignerMode('idcard')" id="btnSwitchDesignIdCard" class="px-5 py-2.5 rounded-full bg-white border border-slate-200 font-semibold cursor-pointer">Desainer Template ID Card Peserta</button>
+          </div>
+          <div id="certDesignerMount"></div>
+          <div id="idCardDesignerMount" class="hidden"></div>
+        </div>
+
+        <!-- TAB 5: DATA KADER LENGKAP & SMART CSV -->
+        <div id="mtab-kaders" class="mtab-panel hidden space-y-4 text-xs">
+          <div class="porcelain-card rounded-3xl p-5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="font-display text-base font-extrabold">Tambah / Edit Data Kader (Generator NIA Otomatis)</h3>
+              <button type="button" onclick="resetKaderForm()" class="text-slate-500 hover:text-slate-800 cursor-pointer">Reset Form</button>
+            </div>
+            <form id="adminKaderForm" class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+              <input id="kfId" type="hidden" />
+              <select id="kfOrg" onchange="syncOrgGender('kfOrg')" class="px-3 py-2 rounded-xl border border-slate-200 bg-white font-bold text-brand-700">
+                <option value="IPNU">IPNU (Putra)</option>
+                <option value="IPPNU">IPPNU (Putri)</option>
+              </select>
+              <select id="kfTingkatan" class="px-3 py-2 rounded-xl border border-slate-200 bg-white font-semibold">
+                <option value="Ranting">Ranting (PR)</option>
+                <option value="PAC">PAC (Kecamatan)</option>
+                <option value="PC">PC (Cabang)</option>
+                <option value="Komisariat">Komisariat (PK)</option>
+              </select>
+              <input id="kfName" type="text" required placeholder="Nama Lengkap *" class="px-3 py-2 rounded-xl border border-slate-200 bg-white" />
+              <div class="flex gap-1">
+                <input id="kfNia" type="text" placeholder="NIA (kosong = otomatis)" class="flex-1 px-3 py-2 rounded-xl border border-slate-200 bg-white min-w-0" />
+                <button type="button" onclick="fillAutoNiaTo('kfNia', 'kfPac', 'kfOrg')" class="px-3 py-2 rounded-xl bg-brand-50 text-brand-700 font-bold shrink-0 cursor-pointer">Auto</button>
+              </div>
+              <input id="kfNik" type="text" placeholder="NIK (16 digit)" class="px-3 py-2 rounded-xl border border-slate-200 bg-white" />
+              <div>
+                <select id="kfPac" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white"></select>
+                <input id="kfPacManual" type="text" placeholder="Ketik PAC / Daerah lain..." class="hidden w-full px-3 py-2 rounded-xl border border-slate-200 bg-white mt-1.5" />
+              </div>
+              <input id="kfPr" type="text" placeholder="PR / PK Asal" class="px-3 py-2 rounded-xl border border-slate-200 bg-white" />
+              <input id="kfWa" type="text" required placeholder="No. WhatsApp *" class="px-3 py-2 rounded-xl border border-slate-200 bg-white" />
+              <div>
+                <select id="kfJenjang" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white">
+                  <option value="Calon">Calon Anggota</option>
+                  <option value="Makesta">Alumni Makesta</option>
+                  <option value="Lakmud">Alumni Lakmud</option>
+                  <option value="Lakut">Alumni Lakut</option>
+                  <option value="__manual__">Lainnya (Ketik Manual...)</option>
+                </select>
+                <input id="kfJenjangManual" type="text" placeholder="Ketik jenjang kader..." class="hidden w-full px-3 py-2 rounded-xl border border-slate-200 bg-white mt-1.5" />
+              </div>
+              <input id="kfShirt" type="text" placeholder="Ukuran Kaos (S/M/L/XL)" class="px-3 py-2 rounded-xl border border-slate-200 bg-white" />
+              <input id="kfHealth" type="text" placeholder="Catatan Kesehatan" class="px-3 py-2 rounded-xl border border-slate-200 bg-white" />
+              <label class="px-3 py-2 rounded-xl bg-brand-50 text-brand-700 border border-brand-200 font-semibold text-center cursor-pointer truncate">
+                <span id="kfPhotoLabel">Foto Formal (Auto-Kompres)</span>
+                <input id="kfPhotoInput" type="file" accept="image/*" class="hidden" />
+                <input id="kfPhotoDataUrl" type="hidden" />
+              </label>
+              <button type="submit" class="px-5 py-2 rounded-full bg-brand-600 text-white font-bold hover:bg-brand-700 cursor-pointer">Simpan Data Kader</button>
+            </form>
+          </div>
+
+          <div class="porcelain-card rounded-3xl p-5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap gap-2">
+                <input id="filterKaderSearch" type="text" placeholder="Cari nama / NIA / WA..." class="px-3.5 py-1.5 rounded-full border border-slate-200 bg-white w-44" />
+                <select id="filterKaderPac" class="px-3.5 py-1.5 rounded-full border border-slate-200 bg-white"><option value="all">Semua PAC</option></select>
+                <select id="filterKaderJenjang" class="px-3.5 py-1.5 rounded-full border border-slate-200 bg-white">
+                  <option value="all">Semua Jenjang</option>
+                  <option value="Calon">Calon Anggota</option>
+                  <option value="Makesta">Alumni Makesta</option>
+                  <option value="Lakmud">Alumni Lakmud</option>
+                  <option value="Lakut">Alumni Lakut</option>
+                </select>
+                <select id="filterKaderOrg" class="px-3.5 py-1.5 rounded-full border border-slate-200 bg-white font-semibold">
+                  <option value="all">Semua (IPNU &amp; IPPNU)</option>
+                  <option value="IPNU">IPNU</option>
+                  <option value="IPPNU">IPPNU</option>
+                </select>
+                <select id="filterKaderStatus" class="px-3.5 py-1.5 rounded-full border border-slate-200 bg-white font-semibold">
+                  <option value="all">Semua Status</option>
+                  <option value="aktif">Aktif</option>
+                  <option value="non_aktif">Non-Aktif</option>
+                </select>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" onclick="downloadTemplateCsv('kader')" class="px-3.5 py-1.5 rounded-full border border-slate-200 bg-white font-semibold hover:border-brand-500 cursor-pointer">Download Template CSV</button>
+                <label class="px-3.5 py-1.5 rounded-full bg-brand-50 text-brand-700 border border-brand-200 font-semibold cursor-pointer">
+                  Import CSV (Anti-Crash)
+                  <input id="csvKaderInput" type="file" accept=".csv" class="hidden" />
+                </label>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-slate-200 text-slate-500">
+                    <th class="py-2.5 pr-3">Nama</th>
+                    <th class="py-2.5 pr-3">NIA</th>
+                    <th class="py-2.5 pr-3">PAC / PR-PK</th>
+                    <th class="py-2.5 pr-3">Jenjang</th>
+                    <th class="py-2.5 pr-3">No. WA</th>
+                    <th class="py-2.5 text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="adminKadersTableBody"></tbody>
+              </table>
+            </div>
+            <div id="kaderPaginationBar" class="flex items-center justify-between pt-2 border-t border-slate-100 text-slate-500"></div>
+          </div>
+        </div>
+
+        <!-- TAB 6: WILAYAH 19 PAC & SK -->
+        <div id="mtab-wilayah" class="mtab-panel hidden grid grid-cols-1 lg:grid-cols-3 gap-4 text-xs">
+          <div class="porcelain-card rounded-3xl p-5 space-y-3 h-fit">
+            <h3 class="font-display text-base font-extrabold">Tambah / Import Ranting (PR) &amp; Komisariat (PK)</h3>
+            <form id="wilayahForm" class="space-y-2.5">
+              <input id="wfKode" type="text" required placeholder="Kode (mis: PR-NGN-01)" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white" />
+              <input id="wfNama" type="text" required placeholder="Nama (mis: PR IPNU IPPNU Ngunut)" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white" />
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <select id="wfTingkat" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white">
+                    <option value="PR">Ranting (PR)</option>
+                    <option value="PK">Komisariat (PK)</option>
+                    <option value="PAC">PAC (Kecamatan)</option>
+                    <option value="__manual__">Lainnya (Ketik Manual...)</option>
+                  </select>
+                  <input id="wfTingkatManual" type="text" placeholder="Ketik tingkat..." class="hidden w-full px-3 py-2 rounded-xl border border-slate-200 bg-white mt-1.5" />
+                </div>
+                <select id="wfParent" class="px-3 py-2 rounded-xl border border-slate-200 bg-white"></select>
+              </div>
+              <select id="wfSkStatus" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white font-semibold">
+                <option value="aktif">SK Aktif</option>
+                <option value="segera_habis">Segera Habis</option>
+                <option value="demisioner">Demisioner</option>
+                <option value="non_aktif">PAC / Ranting Non-Aktif</option>
+              </select>
+              <div class="grid grid-cols-2 gap-2">
+                <div><label class="block text-[10px] text-slate-500 mb-0.5">SK Mulai Berlaku</label><input id="wfSkMulai" type="date" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 bg-white" /></div>
+                <div><label class="block text-[10px] text-slate-500 mb-0.5">SK Berakhir</label><input id="wfSkExp" type="date" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 bg-white" /></div>
+              </div>
+              <input id="wfWa" type="text" placeholder="Kontak WA Pengurus" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white" />
+              <button type="submit" class="w-full py-2.5 rounded-full bg-brand-600 text-white font-bold cursor-pointer">Simpan Wilayah</button>
+            </form>
+            <div class="pt-3 border-t border-slate-200 flex gap-2">
+              <button type="button" onclick="downloadTemplateCsv('wilayah')" class="flex-1 py-2 rounded-full border border-slate-200 bg-white font-semibold cursor-pointer">Template CSV</button>
+              <label class="flex-1 text-center py-2 rounded-full bg-brand-50 text-brand-700 font-semibold cursor-pointer">
+                Import CSV
+                <input id="csvWilayahInput" type="file" accept=".csv" class="hidden" />
+              </label>
+            </div>
+          </div>
+          <div class="lg:col-span-2 porcelain-card rounded-3xl p-5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="font-display text-base font-extrabold">Daftar PAC, Ranting &amp; Komisariat</h3>
+              <div class="flex flex-wrap gap-1.5">
+                <select id="adminWilayahFilterStatus" class="px-3 py-1.5 rounded-full border border-slate-200 bg-white font-semibold">
+                  <option value="all">Semua Status</option>
+                  <option value="aktif">Aktif</option>
+                  <option value="segera_habis">Segera Habis</option>
+                  <option value="demisioner">Demisioner</option>
+                  <option value="non_aktif">Non-Aktif</option>
+                </select>
+                <select id="adminPacNonAktifDropdown" class="px-3 py-1.5 rounded-full border border-rose-200 bg-rose-50 text-rose-800 font-semibold">
+                  <option value="">PAC Non-Aktif (0)</option>
+                </select>
+              </div>
+            </div>
+            <div id="adminWilayahTable" class="space-y-2.5 max-h-[520px] overflow-y-auto pr-1"></div>
+          </div>
+        </div>
+
+        <!-- TAB 7: PEDOMAN & BUKU SAKU -->
+        <div id="mtab-guidelines" class="mtab-panel hidden grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs">
+          <div class="porcelain-card rounded-3xl p-5 space-y-3 h-fit">
+            <h3 class="font-display text-base font-extrabold">Tambah / Edit Pedoman &amp; Buku Saku</h3>
+            <form id="guidelineForm" class="space-y-2.5">
+              <input id="gfId" type="hidden" />
+              <div class="grid grid-cols-3 gap-2">
+                <input id="gfTitle" type="text" required placeholder="Judul Dokumen / Mars / Pedoman" class="col-span-2 px-3 py-2 rounded-xl border border-slate-200 bg-white" />
+                <select id="gfOrg" class="px-2.5 py-2 rounded-xl border border-slate-200 bg-white font-semibold">
+                  <option value="IPNU & IPPNU">IPNU &amp; IPPNU</option>
+                  <option value="IPNU">IPNU</option>
+                  <option value="IPPNU">IPPNU</option>
+                </select>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <select id="gfCategory" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white">
+                    <option value="Buku Saku">Buku Saku</option>
+                    <option value="Pedoman">Pedoman (PD/PRT/Juklak)</option>
+                    <option value="Template Surat">Template Surat</option>
+                    <option value="Logo">Logo &amp; Aset Resmi</option>
+                    <option value="__manual__">Lainnya (Ketik Manual...)</option>
+                  </select>
+                  <input id="gfCategoryManual" type="text" placeholder="Ketik kategori..." class="hidden w-full px-3 py-2 rounded-xl border border-slate-200 bg-white mt-1.5" />
+                </div>
+                <input id="gfFileUrl" type="text" placeholder="Link PDF / Drive (opsional)" class="px-3 py-2 rounded-xl border border-slate-200 bg-white" />
+              </div>
+              <textarea id="gfText" rows="5" placeholder="Isi teks atau keterangan..." class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white"></textarea>
+              <button type="submit" class="px-5 py-2.5 rounded-full bg-brand-600 text-white font-bold cursor-pointer">Simpan Dokumen</button>
+            </form>
+          </div>
+          <div class="porcelain-card rounded-3xl p-5 space-y-3">
+            <h3 class="font-display text-base font-extrabold">Daftar Arsip &amp; Buku Saku</h3>
+            <div id="adminGuidelinesList" class="space-y-2"></div>
+          </div>
+        </div>
+
+        <!-- TAB 8: FITUR DINAMIS (NO-CODE) -->
+        <div id="mtab-builder" class="mtab-panel hidden space-y-4 text-xs">
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="porcelain-card rounded-3xl p-5 space-y-3">
+              <h3 class="font-display text-base font-extrabold">Saklar Fitur Portal (Tanpa Coding)</h3>
+              <div id="featureFlagsContainer" class="space-y-2"></div>
+            </div>
+            <div class="porcelain-card rounded-3xl p-5 space-y-3">
+              <h3 class="font-display text-base font-extrabold">Pertanyaan Tambahan Form Pendaftaran Event</h3>
+              <div id="customRegFieldsList" class="space-y-2"></div>
+              <form id="addCustomFieldForm" class="flex flex-wrap gap-2 pt-2 border-t border-slate-200">
+                <input id="cfLabel" type="text" required placeholder="Label Pertanyaan Baru" class="flex-1 px-3 py-2 rounded-xl border border-slate-200 bg-white" />
+                <select id="cfType" class="px-2.5 py-2 rounded-xl border border-slate-200 bg-white">
+                  <option value="text">Teks Singkat</option>
+                  <option value="select">Pilihan (Koma)</option>
+                </select>
+                <input id="cfOptions" type="text" placeholder="Opsi (S,M,L)" class="w-32 px-3 py-2 rounded-xl border border-slate-200 bg-white" />
+                <button type="submit" class="px-4 py-2 rounded-full bg-brand-600 text-white font-bold cursor-pointer">+ Tambah</button>
+              </form>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="porcelain-card rounded-3xl p-5 space-y-3">
+              <h3 class="font-display text-base font-extrabold">Buat Menu / Halaman / Layanan Tambahan</h3>
+              <form id="customModuleForm" class="space-y-2.5">
+                <input id="cmTitle" type="text" required placeholder="Judul Fitur Baru" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white" />
+                <input id="cmSub" type="text" required placeholder="Deskripsi singkat" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white" />
+                <div class="grid grid-cols-3 gap-2">
+                  <input id="cmBadge" type="text" value="Program Baru" class="px-2.5 py-2 rounded-xl border border-slate-200 bg-white" />
+                  <select id="cmType" class="px-2.5 py-2 rounded-xl border border-slate-200 bg-white">
+                    <option value="page">Halaman Sendiri</option>
+                    <option value="link">Link Eksternal</option>
+                  </select>
+                  <select id="cmPlacement" class="px-2.5 py-2 rounded-xl border border-slate-200 bg-white">
+                    <option value="quick_grid">Layanan Cepat</option>
+                    <option value="home_section">Blok Beranda</option>
+                    <option value="navbar">Menu Atas</option>
+                  </select>
+                </div>
+                <input id="cmUrl" type="text" placeholder="Link URL jika tipe Link Eksternal" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white" />
+                <textarea id="cmBody" rows="3" placeholder="Isi halaman lengkap..." class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white"></textarea>
+                <button type="submit" class="px-5 py-2.5 rounded-full bg-brand-600 text-white font-bold cursor-pointer">+ Pasang Fitur ke Portal</button>
+              </form>
+            </div>
+            <div class="porcelain-card rounded-3xl p-5 space-y-3">
+              <h3 class="font-display text-base font-extrabold">Modul Aktif &amp; Aspirasi Masuk</h3>
+              <div id="adminCustomModulesList" class="space-y-2"></div>
+              <div class="pt-3 border-t border-slate-200 space-y-2">
+                <div class="font-bold text-slate-700">Aspirasi Kader:</div>
+                <div id="adminAspirationsList" class="space-y-2 max-h-44 overflow-y-auto"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 9: PENGATURAN WEB, TEMA, LINK MEDSOS, PENOMORAN NIA/SP & QRIS -->
+        <div id="mtab-settings" class="mtab-panel hidden space-y-4 text-xs">
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <form id="settingsForm" class="porcelain-card rounded-3xl p-5 space-y-3">
+              <h3 class="font-display text-base font-extrabold">Identitas Portal, Tema Warna &amp; QRIS</h3>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div><label class="block text-slate-600 mb-1">Judul Portal</label><input id="setSiteTitle" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white" /></div>
+                <div><label class="block text-slate-600 mb-1">Subjudul</label><input id="setSiteSub" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white" /></div>
+                <div>
+                  <label class="block text-slate-600 mb-1">Tema Warna UI</label>
+                  <select id="setThemeColor" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white font-semibold">
+                    <option value="violet">Violet Hologram (Kard UI)</option>
+                    <option value="emerald">Hijau Pelajar NU (Emerald)</option>
+                    <option value="teal">Teal Kaderisasi</option>
+                    <option value="indigo">Indigo Modern</option>
+                    <option value="amber">Emas Klasik</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-slate-600 mb-1">Mode Pembayaran Default</label>
+                  <select id="setPayMode" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white font-semibold">
+                    <option value="manual">Transfer Rekening &amp; QR Manual</option>
+                  </select>
+                </div>
+              </div>
+              <div><label class="block text-slate-600 mb-1">Alamat Sekretariat</label><input id="setAddress" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white" /></div>
+              <div class="grid grid-cols-2 gap-2">
+                <input id="setWa" type="text" placeholder="No WA Resmi PC (628xxx)" class="px-3 py-2 rounded-xl border border-slate-200 bg-white" />
+                <input id="setEmail" type="email" placeholder="Email Resmi" class="px-3 py-2 rounded-xl border border-slate-200 bg-white" />
+              </div>
+              <input id="setBankInfo" type="text" placeholder="Info Rekening Transfer (mis: BRI 0110-01-xxxx a.n. PC IPNU)" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white" />
+              <div class="space-y-1">
+                <label class="block text-slate-600">Gambar Kode QR Manual Bendahara PC (Upload Foto QR Resmi)</label>
+                <div class="flex gap-2">
+                  <input id="setQrisImgUrl" type="text" placeholder="URL Gambar QR atau Upload Foto QR →" class="flex-1 px-3 py-2 rounded-xl border border-slate-200 bg-white" />
+                  <label class="px-3 py-2 rounded-xl bg-brand-50 text-brand-700 border border-brand-200 font-bold cursor-pointer shrink-0">
+                    Upload QR
+                    <input id="setQrisFileUpload" type="file" accept="image/*" class="hidden" />
+                  </label>
+                </div>
+              </div>
+              <div>
+                <label class="block text-slate-600 mb-1">Template WA Konfirmasi Pembayaran ({nama}, {organisasi}, {nia}, {pac}, {event}, {order_id}, {nominal})</label>
+                <textarea id="setWaTemplate" rows="2" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white"></textarea>
+              </div>
+              <!-- Integrasi Google Apps Script & Google Drive -->
+              <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+                <div class="font-bold text-[#181b2c]">Integrasi Google Sheets &amp; Google Drive (Apps Script)</div>
+                <input id="setGasUrl" type="url" placeholder="Tempel URL Web App (https://script.google.com/macros/s/.../exec)" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white" />
+                <input id="setGasToken" type="text" placeholder="Token API Rahasia (opsional)" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white" />
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" onclick="syncAllToGoogleSheets()" class="px-3.5 py-1.5 rounded-full bg-[#181b2c] text-[#a3e635] font-bold cursor-pointer">Sinkronkan Semua Data ke Sheet</button>
+                  <button type="button" onclick="backupStateJson()" class="px-3.5 py-1.5 rounded-full bg-brand-50 text-brand-700 border border-brand-200 font-bold cursor-pointer">Backup JSON</button>
+                  <label class="px-3.5 py-1.5 rounded-full bg-white border border-slate-300 text-[#181b2c] font-bold cursor-pointer">
+                    Restore JSON
+                    <input id="restoreJsonInput" type="file" accept=".json" class="hidden" />
+                  </label>
+                  <button type="button" onclick="resetLocalDemoData()" class="px-3.5 py-1.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 font-semibold cursor-pointer">Reset Data Demo Lokal</button>
+                </div>
+                <div class="text-[10px] text-slate-500">Versi Aplikasi: <strong id="appVersionBadge">5.1.0</strong> • Update aman tanpa merusak data lama (migrasi aditif).</div>
+              </div>
+              <label class="flex items-center gap-2"><input id="setMaintenance" type="checkbox" /> <span>Aktifkan Mode Maintenance</span></label>
+              <button type="submit" class="px-5 py-2.5 rounded-full bg-brand-600 text-white font-bold cursor-pointer">Simpan Pengaturan Portal</button>
+            </form>
+
+            <div class="space-y-4">
+              <form id="numberingForm" class="porcelain-card rounded-3xl p-5 space-y-2.5">
+                <h3 class="font-display text-base font-extrabold">Format Penomoran Terpisah IPNU vs IPPNU</h3>
+                <label class="flex items-center gap-2 font-medium text-brand-700">
+                  <input id="numNiaAuto" type="checkbox" />
+                  <span>Otomatis buatkan NIA sesuai organisasi (IPNU/IPPNU) saat simpan kader</span>
+                </label>
+                <div class="grid grid-cols-3 gap-2">
+                  <div class="col-span-2"><label class="block text-slate-600 mb-1">Pola NIA IPNU</label><input id="numNiaPatternIpnu" type="text" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white font-mono" /></div>
+                  <div><label class="block text-slate-600 mb-1">Urut IPNU</label><input id="numNiaCounterIpnu" type="number" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white" /></div>
+                </div>
+                <div class="grid grid-cols-3 gap-2">
+                  <div class="col-span-2"><label class="block text-slate-600 mb-1">Pola NIA IPPNU</label><input id="numNiaPatternIppnu" type="text" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white font-mono" /></div>
+                  <div><label class="block text-slate-600 mb-1">Urut IPPNU</label><input id="numNiaCounterIppnu" type="number" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white" /></div>
+                </div>
+                <div class="grid grid-cols-3 gap-2">
+                  <div class="col-span-2"><label class="block text-slate-600 mb-1">Format SP/SK IPNU ({urut}, {bulan}, {tahun})</label><input id="numSpPatternIpnu" type="text" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white font-mono" /></div>
+                  <div><label class="block text-slate-600 mb-1">Urut SP IPNU</label><input id="numSpCounterIpnu" type="number" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white" /></div>
+                </div>
+                <div class="grid grid-cols-3 gap-2">
+                  <div class="col-span-2"><label class="block text-slate-600 mb-1">Format SP/SK IPPNU ({urut}, {bulan}, {tahun})</label><input id="numSpPatternIppnu" type="text" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white font-mono" /></div>
+                  <div><label class="block text-slate-600 mb-1">Urut SP IPPNU</label><input id="numSpCounterIppnu" type="number" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white" /></div>
+                </div>
+                <div class="grid grid-cols-3 gap-2">
+                  <div class="col-span-2"><label class="block text-slate-600 mb-1">Pola No. Sertifikat ({kode_event}, {organisasi}, {tahun}, {urut})</label><input id="numCertPattern" type="text" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white font-mono" /></div>
+                  <div><label class="block text-slate-600 mb-1">Urut Sertifikat</label><input id="numCertCounter" type="number" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white" /></div>
+                </div>
+                <button type="submit" class="px-5 py-2 rounded-full bg-brand-600 text-white font-bold cursor-pointer">Simpan Semua Format Penomoran</button>
+              </form>
+
+              <div class="porcelain-card rounded-3xl p-5 space-y-2.5">
+                <h3 class="font-display text-base font-extrabold">Manajer Link Media Sosial, Drive &amp; Ekosistem PC</h3>
+                <div id="adminSocialLinksList" class="space-y-1.5 max-h-40 overflow-y-auto"></div>
+                <form id="addSocialLinkForm" class="grid grid-cols-1 sm:grid-cols-4 gap-2 pt-2 border-t border-slate-200">
+                  <input id="slLabel" type="text" required placeholder="Nama (mis: TikTok PC)" class="px-2.5 py-2 rounded-xl border border-slate-200 bg-white" />
+                  <div>
+                    <select id="slCat" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 bg-white">
+                      <option>Medsos</option>
+                      <option>Drive</option>
+                      <option>Komunitas</option>
+                      <option value="__manual__">Lainnya (Ketik...)</option>
+                    </select>
+                    <input id="slCatManual" type="text" placeholder="Kategori..." class="hidden w-full px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white mt-1" />
+                  </div>
+                  <input id="slUrl" type="url" required placeholder="https://..." class="px-2.5 py-2 rounded-xl border border-slate-200 bg-white" />
+                  <button type="submit" class="px-3 py-2 rounded-full bg-brand-600 text-white font-bold cursor-pointer">+ Link</button>
+                </form>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 10: AKUN ADMIN -->
+        <div id="mtab-users" class="mtab-panel hidden porcelain-card rounded-3xl p-5 space-y-4 text-xs">
+          <div>
+            <h3 class="font-display text-base font-extrabold">Buat &amp; Kelola Akun Admin PAC / PR / PK / Admin Event</h3>
+            <p class="text-slate-500 mt-0.5">Pembuatan akun <strong>Admin Event</strong> hanya dapat dilakukan oleh Admin PC di sini. Anda juga dapat menghapus atau menonaktifkan akun jika salah, dobel, atau event telah selesai.</p>
+          </div>
+          <form id="createUserForm" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <input id="newUserEmail" type="email" required placeholder="Email login" class="px-3 py-2 rounded-xl border border-slate-200 bg-white" />
+            <input id="newUserPass" type="password" required placeholder="Password awal" class="px-3 py-2 rounded-xl border border-slate-200 bg-white" />
+            <input id="newUserUsername" type="text" required placeholder="Username" class="px-3 py-2 rounded-xl border border-slate-200 bg-white" />
+            <input id="newUserName" type="text" required placeholder="Nama Pengurus / Panitia" class="px-3 py-2 rounded-xl border border-slate-200 bg-white" />
+            <select id="newUserRole" onchange="document.getElementById('newUserEvent').classList.toggle('hidden', this.value !== 'admin_event')" class="px-3 py-2 rounded-xl border border-slate-200 bg-white">
+              <option value="admin_pac">Admin PAC</option>
+              <option value="admin_pr">Admin PR / PK</option>
+              <option value="admin_event">Admin Event (Panitia)</option>
+              <option value="kader">Kader</option>
+            </select>
+            <select id="newUserWilayah" class="px-3 py-2 rounded-xl border border-slate-200 bg-white"><option value="">Pilih PAC/Wilayah...</option></select>
+            <select id="newUserEvent" class="hidden sm:col-span-3 px-3 py-2 rounded-xl border border-brand-200 bg-brand-50/50 font-semibold text-brand-700"><option value="">Event yang ditugaskan (kosongkan jika Admin Event akan buat event baru)</option></select>
+            <button type="submit" class="sm:col-span-3 px-5 py-2.5 rounded-full bg-brand-600 text-white font-bold cursor-pointer">Buat Akun Pengelola</button>
+          </form>
+          <div id="adminUsersList" class="space-y-2 pt-2 border-t border-slate-200"></div>
+        </div>
+
+        <!-- TAB 11: PROFIL, VISI MISI & STRUKTUR ORGANISASI -->
+        <div id="mtab-org" class="mtab-panel hidden text-xs">
+          <div id="orgAdminEditorMount"></div>
+        </div>
+
+        <!-- TAB 12: CHAT ANTAR ADMIN -->
+        <div id="mtab-chat" class="mtab-panel hidden text-xs">
+          <div id="mainAdminChatMount"></div>
+        </div>
+
+        <!-- TAB 13: NUPEDIA (PERPUSTAKAAN DIGITAL) -->
+        <div id="mtab-nupedia" class="mtab-panel hidden text-xs">
+          <div id="nupediaAdminEditorMount"></div>
+        </div>
+      </section>
+
+      <!-- ADMIN PAC / PR / PK -->
+      <section id="view-admin-pac" class="view-section hidden py-8 space-y-5 text-xs">
+        <div class="navy-surface rounded-[28px] p-6 text-white flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <span class="inline-block px-2.5 py-0.5 rounded-full bg-white/10 text-[#a3e635] text-[11px] font-bold mb-1">Portal Wilayah</span>
+            <h1 id="pacDashTitle" class="font-display text-xl font-extrabold">Dashboard Admin Wilayah</h1>
+            <p class="text-white/70">Ajukan event &amp; surat/SP, tulis berita liputan wilayah, dan kelola database kader lokal</p>
+          </div>
+          <button onclick="downloadExport('kaders')" class="px-4 py-2.5 rounded-full bg-[#a3e635] text-[#181b2c] font-extrabold cursor-pointer">Export Kader Wilayah (CSV)</button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <!-- Pusat Notifikasi & Status Pengajuan ke Admin PC (Pengganti pengajuan event PAC) -->
+          <div class="porcelain-card rounded-3xl p-5 space-y-3">
+            <div>
+              <h3 class="font-display text-base font-extrabold">Notifikasi &amp; Status Pengajuan ke PC</h3>
+              <p class="text-[11px] text-slate-500">Pembuatan event kini khusus melalui akun <strong>Admin Event</strong> yang dibuat oleh Admin PC.</p>
+            </div>
+            <div id="pacNotificationsList" class="space-y-2 max-h-64 overflow-y-auto"></div>
+          </div>
+
+          <!-- Info Alur Pendaftaran Kader (Tambah kader dihapus dari PAC — wajib lewat Daftar Anggota) -->
+          <div class="porcelain-card rounded-3xl p-5 space-y-3 flex flex-col justify-between">
+            <div class="space-y-2">
+              <h3 class="font-display text-base font-extrabold">Alur Pendaftaran Anggota</h3>
+              <p class="text-[11px] text-slate-600 leading-relaxed">
+                Untuk mencegah data dobel atau input sembarangan, fitur tambah kader manual di dashboard PAC telah dinonaktifkan. Seluruh pendaftaran anggota baru dilakukan melalui menu <strong>Daftar Anggota</strong> di dashboard utama dengan foto formal &amp; akun login pribadi.
+              </p>
+            </div>
+            <button onclick="navigateTo('register-member')" class="w-full py-2.5 rounded-full bg-brand-600 text-white font-bold cursor-pointer">Buka Form Daftar Anggota &rarr;</button>
+          </div>
+
+          <div class="porcelain-card rounded-3xl p-5 space-y-3">
+            <h3 class="font-display text-base font-extrabold">Ajukan Surat / Pengesahan SP ke PC</h3>
+            <form id="pacSubmissionForm" class="space-y-2">
+              <div class="grid grid-cols-3 gap-2">
+                <select id="subOrg" class="px-2.5 py-2 rounded-xl border border-slate-200 bg-white font-bold text-brand-700">
+                  <option value="IPNU">IPNU</option>
+                  <option value="IPPNU">IPPNU</option>
+                </select>
+                <div class="col-span-2">
+                  <select id="subType" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white">
+                    <option>Pengesahan SK/SP</option>
+                    <option>Rekomendasi Pengkaderan</option>
+                    <option>Permohonan Pelatih</option>
+                    <option>Laporan Kegiatan</option>
+                    <option value="__manual__">Lainnya (Ketik Manual...)</option>
+                  </select>
+                  <input id="subTypeManual" type="text" placeholder="Ketik jenis pengajuan..." class="hidden w-full px-3 py-2 rounded-xl border border-slate-200 bg-white mt-1.5" />
+                </div>
+              </div>
+              <input id="subTitle" type="text" required placeholder="Judul Pengajuan (mis: SP PR Beji)" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white" />
+              <input id="subDriveUrl" type="url" placeholder="Link Google Drive Berkas (https://...)" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white" />
+              <button type="submit" class="w-full py-2.5 rounded-full bg-brand-600 text-white font-bold cursor-pointer">Kirim Pengajuan ke PC</button>
+            </form>
+            <div id="pacSubmissionsList" class="space-y-1.5 max-h-28 overflow-y-auto pt-1 border-t border-slate-100"></div>
+          </div>
+        </div>
+
+        <!-- Monitoring Anggota Terdaftar di Wilayah PAC (Aktif/Non-Aktif + Cetak KTA) -->
+        <div class="porcelain-card rounded-3xl p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="font-display text-base font-extrabold">Monitoring Anggota Terdaftar Wilayah Ini</h3>
+              <p class="text-[11px] text-slate-500">Pantau keaktifan anggota (Aktif / Non-Aktif) yang terhubung ke PC &amp; cetak KTA digital.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <input id="pacMemberSearch" type="text" placeholder="Cari nama / NIA..." class="px-3 py-1.5 rounded-full border border-slate-200 bg-white w-40" />
+              <select id="pacMemberStatusFilter" class="px-3 py-1.5 rounded-full border border-slate-200 bg-white font-semibold">
+                <option value="all">Semua Status</option>
+                <option value="aktif">Aktif</option>
+                <option value="non_aktif">Non-Aktif</option>
+              </select>
+            </div>
+          </div>
+          <div id="pacMembersMonitorList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+        </div>
+
+        <!-- Chat Antar Admin (PAC <-> PC / Event / PAC Lain) -->
+        <div id="pacAdminChatMount"></div>
+
+        <div id="pacNewsStudioMount"></div>
+      </section>
+
+      <!-- ADMIN EVENT (PANITIA) -->
+      <section id="view-admin-event" class="view-section hidden py-8">
+        <div id="eventPanelMount"></div>
+      </section>
+
+      <!-- HALAMAN ABSENSI QR SHAREABLE -->
+      <section id="view-attendance" class="view-section hidden py-8">
+        <div id="attendanceScannerMount"></div>
+      </section>
+
+      <!-- VERIFIKASI PUBLIK -->
+      <section id="view-verify" class="view-section hidden py-10">
+        <div class="max-w-lg mx-auto porcelain-card rounded-[32px] p-7 sm:p-8 space-y-5">
+          <div class="text-center space-y-1.5">
+            <span class="inline-block px-3 py-1 rounded-full bg-brand-50 text-brand-700 text-xs font-bold">Validasi Dokumen Resmi</span>
+            <h1 class="font-display text-2xl font-extrabold text-[#181b2c]">Cek E-Sertifikat &amp; NIA Kader</h1>
+            <p class="text-xs text-slate-500">Masukkan nomor sertifikat kegiatan atau Nomor Induk Anggota (IPNU / IPPNU)</p>
+          </div>
+          <div class="flex flex-col sm:flex-row gap-2.5 text-xs">
+            <label class="sr-only" for="verifyCodeInput">Kode Sertifikat atau NIA</label>
+            <input id="verifyCodeInput" type="text" placeholder="Contoh: SERT-PC/LKM26/2026/0084 atau 13.04.02.26.01928" class="flex-1 px-4 py-3 rounded-full bg-slate-50 border border-slate-200 font-mono" />
+            <button onclick="runPublicVerify()" class="px-6 py-3 rounded-full bg-brand-600 hover:bg-brand-700 text-white font-bold shadow-md transition cursor-pointer">Cek Validitas</button>
+          </div>
+          <div id="verifyResultBox" class="hidden p-4 rounded-2xl border text-xs space-y-1"></div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- SLEEK DEEP MIDNIGHT NAVY FOOTER (Kard UI Footer Layout) -->
+  <footer class="no-print bg-[#181b2c] text-white mt-16">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 pt-12 pb-8 space-y-8">
+      <div class="flex flex-col md:flex-row md:items-start justify-between gap-8">
+        <!-- Brand & Secretariat -->
+        <div class="space-y-3 max-w-sm">
+          <div class="flex items-center gap-2.5">
+            <span class="inline-flex items-center" aria-hidden="true">
+              <span class="w-3 h-5 rounded-full bg-white -rotate-12"></span>
+              <span class="w-3 h-5 rounded-full bg-[#a3e635] rotate-12 -ml-1"></span>
+            </span>
+            <span id="footerTitle" class="font-display text-base font-extrabold tracking-tight">PC IPNU IPPNU Kabupaten Tulungagung</span>
+          </div>
+          <p id="footerAddress" class="text-xs text-white/65 leading-relaxed">Gedung PCNU Kabupaten Tulungagung</p>
+        </div>
+
+        <!-- Right Quick Nav & Contacts -->
+        <div class="space-y-4 md:text-right">
+          <div class="flex flex-wrap md:justify-end gap-6 text-xs font-semibold text-white/80">
+            <button onclick="navigateTo('public')" class="hover:text-[#a3e635] transition cursor-pointer">Beranda</button>
+            <button onclick="navigateTo('public', 'eventsSection')" class="hover:text-[#a3e635] transition cursor-pointer">Pengkaderan</button>
+            <button onclick="navigateTo('public', 'beritaSection')" class="hover:text-[#a3e635] transition cursor-pointer">Berita</button>
+            <button onclick="navigateTo('verify')" class="hover:text-[#a3e635] transition cursor-pointer">Cek NIA / Sertifikat</button>
+            <button onclick="navigateTo('login')" class="hover:text-[#a3e635] transition cursor-pointer">Portal Admin</button>
+          </div>
+          <div id="footerContacts" class="flex flex-wrap md:justify-end gap-4 text-xs text-white/65"></div>
+        </div>
+      </div>
+
+      <div class="pt-6 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-white/50">
+        <span>Copyright &copy; 2026 PC IPNU IPPNU Kabupaten Tulungagung. All rights reserved.</span>
+        <div class="flex items-center gap-5">
+          <button onclick="navigateTo('public', 'pedomanSection')" class="hover:text-white transition cursor-pointer">PD/PRT &amp; Pedoman</button>
+          <button onclick="navigateTo('verify')" class="hover:text-white transition cursor-pointer">Validasi Publik</button>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Modal Pendaftaran Event (WAJIB ANGGOTA TERDAFTAR + TRANSFER / QR MANUAL + NOTA + WA ADMIN) -->
+  <div id="regModal" role="dialog" aria-modal="true" aria-labelledby="modalEvName" class="hidden fixed inset-0 z-50 bg-[#181b2c]/65 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="modal-card-pop bg-white rounded-[30px] w-full max-w-md p-6 space-y-4 shadow-2xl text-xs max-h-[92vh] overflow-y-auto border border-slate-100">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <div class="text-brand-600 font-bold uppercase tracking-wider text-[10px]">Registrasi Event Resmi</div>
+          <h3 id="modalEvName" class="font-display text-base font-extrabold text-[#181b2c]">Judul Event</h3>
+        </div>
+        <button onclick="closeRegModal()" class="px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold cursor-pointer">Tutup</button>
+      </div>
+      <form id="eventRegForm" class="space-y-3">
+        <!-- Gerbang Wajib Anggota Terdaftar -->
+        <div class="p-3.5 rounded-2xl bg-brand-50 border border-brand-200 space-y-2">
+          <div class="font-bold text-brand-700">Wajib Anggota Terdaftar (Anti-Duplikat):</div>
+          <p class="text-[11px] text-slate-600">Masukkan <strong>NIA</strong> atau <strong>No. WA</strong> yang terdaftar sebagai anggota PC/PAC/PR.</p>
+          <div class="flex gap-1.5">
+            <input id="autofillKey" type="text" placeholder="Ketik NIA atau No WA..." class="flex-1 px-3 py-2 rounded-xl border border-brand-200 bg-white font-mono" />
+            <button type="button" onclick="tryAutofillKader()" class="px-3.5 py-2 rounded-xl bg-brand-600 text-white font-bold cursor-pointer">Cek Anggota</button>
+          </div>
+          <div id="regMemberVerifiedBanner" class="hidden p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 flex items-center gap-2.5">
+            <div id="regMemberPhotoThumb" class="w-9 h-11 rounded-lg bg-white border border-emerald-200 overflow-hidden shrink-0 flex items-center justify-center text-[9px] font-bold">OK</div>
+            <div id="regMemberVerifiedText" class="text-[11px] font-semibold"></div>
+          </div>
+          <div id="regMemberNotFoundBox" class="hidden p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 space-y-1.5">
+            <div class="font-bold text-[11px]">Data anggota belum ditemukan!</div>
+            <p class="text-[10px]">Silakan daftar sebagai anggota terlebih dahulu agar data tidak menumpuk/dobel.</p>
+            <button type="button" onclick="closeRegModal();navigateTo('register-member')" class="px-3.5 py-1.5 rounded-full bg-[#181b2c] text-[#a3e635] font-bold text-[11px] cursor-pointer">Daftar Anggota Sekarang &rarr;</button>
+          </div>
+          <input id="regVerifiedKaderId" type="hidden" />
+        </div>
+
+        <div id="regLockedFieldsWrap" class="hidden space-y-3">
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label for="regOrgSelect" class="block text-slate-600 font-semibold mb-1">Organisasi</label>
+              <select id="regOrgSelect" disabled class="w-full px-2.5 py-2.5 rounded-xl border border-slate-200 font-bold text-brand-700 bg-slate-100">
+                <option value="IPNU">IPNU</option>
+                <option value="IPPNU">IPPNU</option>
+              </select>
+            </div>
+            <div class="col-span-2"><label for="regFullName" class="block text-slate-600 font-semibold mb-1">Nama Lengkap Anggota</label><input id="regFullName" type="text" readonly class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-100 font-semibold" /></div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label for="regPacSelect" class="block text-slate-600 font-semibold mb-1">Asal PAC / Wilayah</label>
+              <select id="regPacSelect" disabled class="w-full px-2.5 py-2.5 rounded-xl border border-slate-200 bg-slate-100"></select>
+              <input id="regPacManual" type="text" placeholder="Asal wilayah..." class="hidden w-full px-2.5 py-2 rounded-xl border border-slate-200 mt-1.5 bg-slate-100" readonly />
+            </div>
+            <div><label for="regPrPk" class="block text-slate-600 font-semibold mb-1">PR / PK Asal</label><input id="regPrPk" type="text" readonly class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-100" /></div>
+          </div>
+          <div><label for="regPhoneWa" class="block text-slate-600 font-semibold mb-1">No. WhatsApp Terdaftar</label><input id="regPhoneWa" type="text" readonly class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-100" /></div>
+          <div id="dynamicRegFieldsSlot" class="space-y-2.5"></div>
+
+          <!-- Pilihan Metode Pembayaran Manual (Tanpa Auto-QRIS) -->
+          <div id="regPaymentMethodSection" class="space-y-2 pt-1">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-slate-700">Pilih Metode Pembayaran *</span>
+              <span id="regFeeBadge" class="px-2.5 py-0.5 rounded-full bg-brand-50 text-brand-700 font-extrabold">Rp 50.000</span>
+            </div>
+            <div id="regPaymentOptionsGrid" class="grid grid-cols-1 gap-2">
+              <label class="flex items-start gap-2.5 p-3 rounded-2xl border border-brand-200 bg-brand-50/50 cursor-pointer hover:border-brand-500">
+                <input type="radio" name="regPayChoice" value="transfer_bank" checked class="mt-0.5 accent-[#6338f6]" />
+                <span class="min-w-0">
+                  <span class="block font-bold text-[#181b2c]">Transfer Rekening Bank</span>
+                  <span id="regBankPreviewText" class="block text-[11px] text-slate-500 truncate">Transfer ke rekening resmi Bendahara &amp; unggah bukti</span>
+                </span>
+              </label>
+              <label class="flex items-start gap-2.5 p-3 rounded-2xl border border-slate-200 bg-slate-50/70 cursor-pointer hover:border-brand-500">
+                <input type="radio" name="regPayChoice" value="qris_manual" class="mt-0.5 accent-[#6338f6]" />
+                <span class="min-w-0">
+                  <span class="block font-bold text-[#181b2c]">Scan Kode QR Manual Panitia</span>
+                  <span class="block text-[11px] text-slate-500">Tampilkan gambar kode QR yang diunggah langsung oleh panitia event</span>
+                </span>
+              </label>
+              <label class="flex items-start gap-2.5 p-3 rounded-2xl border border-slate-200 bg-slate-50/70 cursor-pointer hover:border-brand-500">
+                <input type="radio" name="regPayChoice" value="kolektif_tunai" class="mt-0.5 accent-[#6338f6]" />
+                <span class="min-w-0">
+                  <span class="block font-bold text-[#181b2c]">Kolektif PAC / Tunai Sekretariat</span>
+                  <span class="block text-[11px] text-slate-500">Titip kolektif lewat pengurus PAC atau bayar di meja registrasi</span>
+                </span>
+              </label>
+            </div>
+          </div>
+          <div id="regFreeNoticeBox" class="hidden p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 font-semibold">
+            Kegiatan Gratis — Tidak ada biaya pendaftaran, Tiket QR Peserta langsung aktif!
+          </div>
+
+          <button id="regSubmitBtn" type="submit" class="w-full py-3 rounded-full bg-brand-600 text-white font-bold hover:bg-brand-700 shadow-md cursor-pointer">Daftar &amp; Tampilkan Pembayaran</button>
+        </div>
+
+        <div id="regBeforeVerifyHint" class="text-center text-[11px] text-slate-500 py-2">
+          Belum punya NIA? <button type="button" onclick="closeRegModal();navigateTo('register-member')" class="text-brand-600 font-bold underline cursor-pointer">Daftar Anggota di sini</button>
+        </div>
+      </form>
+
+      <!-- LAYAR PEMBAYARAN & NOTA (TETAP TERSIMPAN JIKA BELUM LUNAS) -->
+      <div id="qrisPaymentBox" class="hidden space-y-3.5 text-center">
+        <div id="regFinishTitle" class="font-display font-extrabold text-base text-[#181b2c]">Selesaikan Pembayaran</div>
+        <div id="qrisStatusText" class="text-slate-600 leading-relaxed">Lakukan pembayaran sesuai metode pilihan lalu kirim bukti &amp; nota ke WA Admin Event.</div>
+
+        <!-- Slot Visual Metode Pembayaran (Rekening / QR Manual Panitia / Kolektif) -->
+        <div id="paymentVisualSlot"></div>
+        <img id="qrisQrImage" src="" alt="QR Pembayaran" class="hidden w-52 h-52 mx-auto rounded-2xl border border-slate-200 p-2 bg-white" />
+
+        <!-- Slot QR Tiket Peserta Resmi (Muncul saat Lunas / Gratis) -->
+        <div id="participantTicketWrap" class="hidden p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-2">
+          <div class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-800">Tiket QR Presensi Peserta Resmi</div>
+          <div id="participantAutoQrBox" class="w-36 h-36 mx-auto rounded-2xl border-2 border-emerald-600 p-2 bg-white shadow-xs"></div>
+          <div class="text-[11px] text-emerald-700 font-medium">Simpan / screenshot QR ini untuk di-scan saat registrasi &amp; sesi materi.</div>
+        </div>
+
+        <!-- Upload Bukti Bayar -->
+        <div id="paymentProofActionBox" class="hidden p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5 text-left">
+          <div class="font-bold text-[#181b2c] flex items-center justify-between">
+            <span>Unggah Bukti Transfer / Bayar</span>
+            <span id="proofUploadedBadge" class="hidden px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">Bukti Terkirim</span>
+          </div>
+          <label class="block w-full text-center py-2 px-3 rounded-xl bg-white border border-slate-300 hover:border-brand-500 font-bold text-[#181b2c] cursor-pointer">
+            Pilih Foto / Screenshot Bukti Bayar
+            <input id="regProofFileInput" type="file" accept="image/*" class="hidden" />
+          </label>
+          <div class="flex items-center justify-between gap-2 pt-1">
+            <span class="text-[10px] text-slate-500">Ingin ganti metode bayar?</span>
+            <select id="changePayMethodSelect" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-[11px] font-semibold">
+              <option value="transfer_bank">Transfer Bank</option>
+              <option value="qris_manual">QR Manual Panitia</option>
+              <option value="kolektif_tunai">Kolektif / Tunai</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="qrisOrderInfo" class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-left space-y-1"></div>
+
+        <!-- Aksi Nota & Konfirmasi WA Admin Event -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <button id="btnDownloadNota" type="button" class="py-2.5 px-3 rounded-full bg-[#181b2c] text-[#a3e635] font-bold cursor-pointer">Download Nota (PNG)</button>
+          <a id="btnSendWaAdmin" href="#" target="_blank" rel="noopener" class="py-2.5 px-3 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-center">Kirim WA Admin Event</a>
+        </div>
+        <div class="text-[10px] text-slate-500">Belum sempat bayar sekarang? Tenang, tagihan &amp; nota tetap tersimpan di <strong>Portal Anggota</strong> Anda.</div>
+        <button onclick="closeRegModal()" class="w-full py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold cursor-pointer">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Info / Detail / Sertifikat -->
+  <div id="infoModal" role="dialog" aria-modal="true" aria-labelledby="infoModalTitle" class="hidden fixed inset-0 z-50 bg-[#181b2c]/65 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-[30px] w-full max-w-3xl p-6 space-y-4 shadow-2xl text-xs max-h-[92vh] overflow-y-auto border border-slate-100">
+      <div class="no-print flex items-start justify-between gap-2">
+        <h3 id="infoModalTitle" class="font-display text-lg font-extrabold text-[#181b2c]">Detail</h3>
+        <button onclick="closeInfoModal()" class="px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold cursor-pointer">Tutup</button>
+      </div>
+      <div id="infoModalBody" class="space-y-4"></div>
+    </div>
+  </div>
+
+  <!-- Tombol Kembali ke Atas -->
+  <button id="scrollTopBtn" type="button" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Kembali ke atas" class="no-print fixed bottom-5 left-5 z-40 w-10 h-10 rounded-full bg-[#181b2c] hover:bg-brand-600 text-[#a3e635] hover:text-white shadow-xl border border-white/15 flex items-center justify-center cursor-pointer">
+    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7"/></svg>
+  </button>
+
+  <!-- Toast -->
+  <div id="toast" role="status" aria-live="polite" class="no-print hidden fixed bottom-5 right-5 z-50 px-5 py-3 rounded-full bg-[#181b2c] text-white text-xs font-semibold shadow-2xl border border-white/10"></div>
+
+  <script src="./config.js"></script>
+  <script src="./vendor/qrcode.js"></script>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
