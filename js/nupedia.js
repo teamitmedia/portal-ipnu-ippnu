@@ -182,7 +182,7 @@ export function renderNupediaPage({ mountId, state, openItemId, onSave, showToas
       mount.querySelector('[data-nup-copy]').addEventListener('click', () => {
         const gasBase = typeof window !== 'undefined' && window.__GAS_WEBAPP_URL__;
         const base = window.location.href.split('?')[0].split('#')[0];
-        const url = gasBase ? `${gasBase}?page=nupedia&id=${item.id}` : `${base}#nupedia-${item.id}`;
+        const url = `${gasBase || base}?page=nupedia&id=${item.id}`;
         navigator.clipboard?.writeText(url).catch(() => {});
         showToast?.('Link bacaan NUPEDIA disalin!');
       });

@@ -157,9 +157,8 @@ export function renderEventPanel({
   const activeSess = ev.active_attendance_session || ev.attendance_session_list[0] || 'Registrasi Awal';
   const gasBase = typeof window !== 'undefined' && window.__GAS_WEBAPP_URL__;
   const base = window.location.href.split('?')[0].split('#')[0];
-  const shareUrl = gasBase
-    ? `${gasBase}?page=absensi&event=${ev.id}&token=${encodeURIComponent(token)}&sess=${encodeURIComponent(activeSess)}`
-    : `${base}#absensi-${ev.id}-${encodeURIComponent(token)}?sess=${encodeURIComponent(activeSess)}`;
+  const shareBase = gasBase || base;
+  const shareUrl = `${shareBase}?page=absensi&event=${encodeURIComponent(String(ev.id))}&token=${encodeURIComponent(token)}&sess=${encodeURIComponent(activeSess)}`;
   const evNotifs = (state.notifications || []).filter(n => n.target_role === 'admin_event');
 
   const redraw = () => renderEventPanel({
