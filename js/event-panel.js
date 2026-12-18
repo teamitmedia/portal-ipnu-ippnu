@@ -689,6 +689,7 @@ export function renderEventPanel({
       if (isLiveMode) await supabase.from('registrations').update({ verification_status: 'pending' }).eq('id', id);
       const r = state.registrations.find(x => x.id === id);
       if (r) r.verification_status = 'pending';
+      if (persistLocalState) persistLocalState();
       redraw();
     }));
   };
@@ -770,6 +771,7 @@ export function renderEventPanel({
       if (isLiveMode) await supabase.from('registrations').update({ eval_note: inp.value.trim() }).eq('id', id);
       const r = state.registrations.find(x => x.id === id);
       if (r) r.eval_note = inp.value.trim();
+      if (persistLocalState) persistLocalState();
     }));
     offTbody.querySelectorAll('[data-issue-cert]').forEach(b => b.addEventListener('click', async () => {
       const id = Number(b.dataset.issueCert);
@@ -777,9 +779,26 @@ export function renderEventPanel({
       if (!r) return;
       const { code, nextCounter } = generateNextCertCode(state.settings.numbering_settings, ev.kode_event || 'EV', r.organisasi || 'IPNU');
       state.settings.numbering_settings.cert_counter = nextCounter;
-      if (isLiveMode) await supabase.from('registrations').update({ is_graduated: true, certificate_code: code }).eq('id', id);
-      r.is_graduated = true; r.certificate_code = code;
-      drawOfficial(); showToast('E-Sertifikat terbit: ' + code);
+      if (isLiveMode) {
+        await supabase.from('registrations').update({ is_graduated: true, certificate_code: code }).eq('id', id);
+        await supabase.from('site_settings').update({ numbering_settings: state.settings.numbering_settings }).eq('id', 1);
+      }
+      r.is_graduated = true;
+      r.certificate_code = code;
+      if (pushNotification) {
+        pushNotification({
+          target_role: 'kader',
+          target_key: r.nia || r.phone_wa || r.full_name,
+          title: `E-Sertifikat Terbit: ${ev.title}`,
+          message: `E-Sertifikat resmi Anda (${code}) sudah diterbitkan panitia. Silakan unduh di Portal Anggota → Riwayat Event.`,
+          status: 'success'
+        });
+      }
+      if (persistLocalState) persistLocalState();
+      drawOfficial();
+      showToast('Menyimpan E-Sertifikat ke server...');
+      if (onSaveNow) await onSaveNow();
+      showToast('E-Sertifikat terbit & tersimpan: ' + code);
     }));
   };
   offSearch?.addEventListener('input', drawOfficial);
@@ -934,11 +953,30 @@ export function renderEventPanel({
         state.settings.numbering_settings.cert_counter = nextCounter;
         r.certificate_code = code;
         if (isLiveMode) await supabase.from('registrations').update({ certificate_code: code }).eq('id', r.id);
+        if (pushNotification) {
+          pushNotification({
+            target_role: 'kader',
+            target_key: r.nia || r.phone_wa || r.full_name,
+            title: `E-Sertifikat Terbit: ${ev.title}`,
+            message: `E-Sertifikat resmi Anda (${code}) sudah diterbitkan panitia. Silakan unduh di Portal Anggota → Riwayat Event.`,
+            status: 'success'
+          });
+        }
         count++;
       }
     }
-    showToast(`Selesai: ${count} data peserta diperbarui.`);
-    redraw();
+    if (count > 0) {
+      if (isLiveMode && act === 'issue_certs') {
+        await supabase.from('site_settings').update({ numbering_settings: state.settings.numbering_settings }).eq('id', 1);
+      }
+      if (persistLocalState) persistLocalState();
+      showToast(`Menyimpan ${count} perubahan ke server...`);
+      redraw();
+      if (onSaveNow) await onSaveNow();
+      showToast(`Selesai: ${count} data peserta diperbarui & tersimpan!`);
+    } else {
+      showToast('Tidak ada data peserta yang memenuhi syarat aksi massal.');
+    }
   }));
 
   // Share link handlers
@@ -1034,6 +1072,7 @@ export function renderEventPanel({
     }];
     ev.event_custom_fields = next;
     if (isLiveMode) await supabase.from('events').update({ event_custom_fields: next }).eq('id', ev.id);
+    if (persistLocalState) persistLocalState();
     redraw();
     showToast('Pertanyaan pendaftaran ditambahkan!');
   });
@@ -1041,6 +1080,7 @@ export function renderEventPanel({
     const idx = Number(b.dataset.delEvfield);
     ev.event_custom_fields = (ev.event_custom_fields || []).filter((_, i) => i !== idx);
     if (isLiveMode) await supabase.from('events').update({ event_custom_fields: ev.event_custom_fields }).eq('id', ev.id);
+    if (persistLocalState) persistLocalState();
     redraw();
   }));
 }
