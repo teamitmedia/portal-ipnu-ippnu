@@ -9,7 +9,7 @@ import {
 import { renderNewsStudio } from './js/news-studio.js';
 import { renderCertDesigner } from './js/cert-designer.js';
 import { renderIdCardDesigner } from './js/idcard-designer.js';
-import { renderEventPanel, renderAttendanceScannerView, stopCameraScanner } from './js/event-panel.js';
+import { renderEventPanel, renderAttendanceScannerView, stopCameraScanner, stopMatrixPolling } from './js/event-panel.js';
 import { renderAboutAndOrgPage, renderOrgAdminEditor, renderStatsChartsPage } from './js/org-views.js';
 import { renderAdminChat } from './js/admin-chat.js';
 import { renderNupediaTeaser, renderNupediaPage, renderNupediaAdminEditor } from './js/nupedia.js';
@@ -81,7 +81,9 @@ function gasCall(fnName, ...args) {
       ? { action: 'save_state', stateJson: args[0], forceAll: Boolean(args[1]) }
       : (fnName === 'gasFetchImageDataUrl'
         ? { action: 'fetch_image', url: args[0] }
-        : { action: fnName, args });
+        : (fnName === 'gasRecordAttendance'
+          ? { action: 'record_attendance', eventId: args[0], token: args[1], ticketCode: args[2], sessionName: args[3] }
+          : { action: fnName, args }));
     return fetch(REMOTE_GAS_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -106,31 +108,34 @@ function isUserActivelyEditing() {
   return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || ae.isContentEditable;
 }
 
+async function silentPullFromGas(silent = true) {
+  if (!isGasMode || !gasHydrated || gasSaveInFlight || gasSavePending) return false;
+  if (silent && (document.hidden || isUserActivelyEditing())) return false;
+  if (JSON.stringify(state) !== lastGasSnapshotJson) return false;
+  try {
+    const res = await gasCall('gasGetState');
+    lastGasSyncAt = Date.now();
+    if (res && res.ok && res.state) {
+      const merged = migrateAndMergeState(res.state);
+      const incoming = JSON.stringify(merged);
+      if (incoming !== lastGasSnapshotJson) {
+        Object.assign(state, merged);
+        lastGasSnapshotJson = incoming;
+        try { localStorage.setItem(STORAGE_KEY, incoming); } catch {}
+        renderAll();
+        if (!silent) showToast('Data berhasil diperbarui dari server!');
+        return true;
+      }
+    }
+  } catch {}
+  return false;
+}
+
 function startGasAutoSync() {
   if (!isGasMode) return;
-  const silentPull = async () => {
-    if (document.hidden || !gasHydrated || gasSaveInFlight || gasSavePending) return;
-    if (isUserActivelyEditing()) return;
-    if (JSON.stringify(state) !== lastGasSnapshotJson) return;
-    try {
-      const res = await gasCall('gasGetState');
-      lastGasSyncAt = Date.now();
-      if (res && res.ok && res.state) {
-        const merged = migrateAndMergeState(res.state);
-        const incoming = JSON.stringify(merged);
-        if (incoming !== lastGasSnapshotJson) {
-          Object.assign(state, merged);
-          lastGasSnapshotJson = incoming;
-          try { localStorage.setItem(STORAGE_KEY, incoming); } catch {}
-          renderAll();
-          setGasStatus(`Sinkron otomatis (${res.savedAt || formatNowTimeWib()})`);
-        }
-      }
-    } catch {}
-  };
-  setInterval(silentPull, 120000);
+  setInterval(() => silentPullFromGas(true), 120000);
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && Date.now() - lastGasSyncAt > 60000) silentPull();
+    if (!document.hidden && Date.now() - lastGasSyncAt > 60000) silentPullFromGas(true);
   });
 }
 
@@ -689,6 +694,7 @@ async function initApp() {
 
   renderAll();
   setupAllCombos();
+  checkAttendanceHashRoute();
   initInteractiveMotion();
   startLiveClockAndPrayer();
   if (isGasMode) {
@@ -696,17 +702,18 @@ async function initApp() {
     startGasAutoSync();
   }
   startHeroTimer();
-  checkAttendanceHashRoute();
   window.addEventListener('hashchange', checkAttendanceHashRoute);
 }
 
 function checkAttendanceHashRoute() {
+  // 1. Parameter dari Google Apps Script native (HtmlService)
   const gp = typeof window !== 'undefined' && window.__GAS_PARAMS__;
   if (gp && gp.page === 'absensi' && gp.event && gp.token) {
     const evId = Number(gp.event);
     const tok = String(gp.token);
+    const sess = gp.sess ? String(gp.sess) : '';
     delete window.__GAS_PARAMS__;
-    openAttendanceScanner(evId, tok);
+    openAttendanceScanner(evId, tok, sess);
     return;
   }
   if (gp && gp.page === 'berita' && gp.id) {
@@ -721,36 +728,85 @@ function checkAttendanceHashRoute() {
     window.openNupediaItem(nupId);
     return;
   }
-  const m = window.location.hash.match(/^#absensi-(\d+)-([A-Za-z0-9_-]+)$/);
+
+  // 2. Query string standar (?page=absensi&event=...&token=...&sess=...) — aman di WhatsApp & HP
+  try {
+    const sp = new URLSearchParams(window.location.search || '');
+    const page = sp.get('page');
+    if (page === 'absensi' && sp.get('event') && sp.get('token')) {
+      openAttendanceScanner(Number(sp.get('event')), sp.get('token'), sp.get('sess') || '');
+      return;
+    }
+    if (page === 'berita' && sp.get('id')) {
+      window.openNewsPage(Number(sp.get('id')));
+      return;
+    }
+    if (page === 'nupedia') {
+      const nid = sp.get('id');
+      window.openNupediaItem(nid ? Number(nid) : null);
+      return;
+    }
+  } catch {}
+
+  // 3. Fallback hash lama (#absensi-1-TOKEN atau #absensi-1-TOKEN?sess=...)
+  const rawHash = window.location.hash || '';
+  const m = rawHash.match(/^#absensi-(\d+)-([^?&#]+)(?:\?(.*))?$/);
   if (m) {
-    openAttendanceScanner(Number(m[1]), m[2]);
+    const qs = new URLSearchParams(m[3] || '');
+    let tok = m[2] || '';
+    try { tok = decodeURIComponent(tok); } catch {}
+    const sess = qs.get('sess') || '';
+    openAttendanceScanner(Number(m[1]), tok, sess);
     return;
   }
-  const mb = window.location.hash.match(/^#berita-(\d+)$/);
+  const mb = rawHash.match(/^#berita-(\d+)$/);
   if (mb) {
     window.openNewsPage(Number(mb[1]));
     return;
   }
-  const mn = window.location.hash.match(/^#nupedia-(\d+)$/);
+  const mn = rawHash.match(/^#nupedia-(\d+)$/);
   if (mn) {
     window.openNupediaItem(Number(mn[1]));
   }
 }
 
-window.openAttendanceScanner = function (eventId, token) {
+window.openAttendanceScanner = function (eventId, token, initialSession = '') {
   navigateTo('attendance');
   renderAttendanceScannerView({
     eventId,
     token,
+    initialSession,
     state,
     isLiveMode,
     supabase,
     showToast,
     onSaved: persistLocalState,
+    onRecordAttendanceGas: isGasMode
+      ? async (evId, tok, code, sess) => {
+          const res = await gasCall('gasRecordAttendance', evId, tok, code, sess);
+          if (res && res.ok && res.participant) {
+            const localReg = state.registrations.find(x => Number(x.id) === Number(res.participant.id));
+            if (localReg) {
+              localReg.attended_at = res.participant.time;
+              localReg.attendance_sessions = res.participant.attendance_sessions;
+            }
+            const evObj = state.events.find(e => Number(e.id) === Number(evId));
+            if (evObj && Array.isArray(evObj.attendance_session_list) && !evObj.attendance_session_list.includes(res.participant.session)) {
+              evObj.attendance_session_list.push(res.participant.session);
+            }
+            lastGasSnapshotJson = JSON.stringify(state);
+            try { localStorage.setItem(STORAGE_KEY, lastGasSnapshotJson); } catch {}
+          }
+          return res;
+        }
+      : null,
     onBack: () => {
       try {
-        if (window.location.hash.startsWith('#absensi-')) history.replaceState(null, '', window.location.pathname);
+        if (window.location.hash.startsWith('#absensi-') || window.location.search.includes('page=absensi')) {
+          history.replaceState(null, '', window.location.pathname);
+        }
       } catch {}
+      renderAll();
       navigateTo(currentProfile ? roleToView(currentProfile.role) : 'public');
     }
   });
@@ -941,6 +997,7 @@ window.navigateTo = function (view, scrollId) {
     renderNupediaPage({ mountId: 'nupediaPageMount', state, onSave: persistLocalState, showToast });
   }
   if (view !== 'attendance') stopCameraScanner();
+  if (view !== 'admin-event') stopMatrixPolling();
   document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
   document.getElementById('view-' + view).classList.remove('hidden');
 
@@ -1312,9 +1369,7 @@ window.openNewsPage = function (id) {
 window.copyCurrentNewsLink = function () {
   const gasBase = typeof window !== 'undefined' && window.__GAS_WEBAPP_URL__;
   const base = window.location.href.split('?')[0].split('#')[0];
-  const url = gasBase
-    ? `${gasBase}?page=berita&id=${activeNewsId || ''}`
-    : `${base}#berita-${activeNewsId || ''}`;
+  const url = `${gasBase || base}?page=berita&id=${activeNewsId || ''}`;
   navigator.clipboard?.writeText(url).catch(() => {});
   showToast('Link berita disalin!');
 };
@@ -3455,7 +3510,9 @@ function renderAdminEvent() {
     downloadExport: window.downloadExport,
     openAttendanceScanner: window.openAttendanceScanner,
     pushNotification,
-    persistLocalState
+    persistLocalState,
+    onSaveNow: () => (isGasMode ? flushGasSave(false) : Promise.resolve({ ok: true })),
+    onRequestRefresh: (silent = true) => silentPullFromGas(silent)
   });
 }
 
