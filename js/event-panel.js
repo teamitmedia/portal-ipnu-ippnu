@@ -50,6 +50,12 @@ async function maybePromoteKaderJenjang(state, reg, ev, pushNotification, isLive
   return true;
 }
 
+let matrixPollTimer = null;
+
+export function stopMatrixPolling() {
+  if (matrixPollTimer) { clearInterval(matrixPollTimer); matrixPollTimer = null; }
+}
+
 export function stopCameraScanner() {
   if (scannerRaf) { cancelAnimationFrame(scannerRaf); scannerRaf = null; }
   if (scannerStream) {
@@ -61,8 +67,10 @@ export function stopCameraScanner() {
 export function renderEventPanel({
   state, currentProfile, isLiveMode, supabase, showToast, onDataChange,
   previewCertificateModal, bulkPrintGraduatedCerts, previewIdCardModal, bulkPrintIdCards,
-  downloadExport, openAttendanceScanner, pushNotification, persistLocalState
+  downloadExport, openAttendanceScanner, pushNotification, persistLocalState,
+  onSaveNow, onRequestRefresh
 }) {
+  stopMatrixPolling();
   const mount = document.getElementById('eventPanelMount');
   if (!mount) return;
 
@@ -146,17 +154,19 @@ export function renderEventPanel({
             : '<span class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 font-semibold">Menunggu ACC Admin PC</span>'));
 
   const token = ev.attendance_token || 'PRESENSI26';
+  const activeSess = ev.active_attendance_session || ev.attendance_session_list[0] || 'Registrasi Awal';
   const gasBase = typeof window !== 'undefined' && window.__GAS_WEBAPP_URL__;
   const base = window.location.href.split('?')[0].split('#')[0];
   const shareUrl = gasBase
-    ? `${gasBase}?page=absensi&event=${ev.id}&token=${encodeURIComponent(token)}`
-    : `${base}#absensi-${ev.id}-${token}`;
+    ? `${gasBase}?page=absensi&event=${ev.id}&token=${encodeURIComponent(token)}&sess=${encodeURIComponent(activeSess)}`
+    : `${base}#absensi-${ev.id}-${encodeURIComponent(token)}?sess=${encodeURIComponent(activeSess)}`;
   const evNotifs = (state.notifications || []).filter(n => n.target_role === 'admin_event');
 
   const redraw = () => renderEventPanel({
     state, currentProfile, isLiveMode, supabase, showToast, onDataChange,
     previewCertificateModal, bulkPrintGraduatedCerts, previewIdCardModal, bulkPrintIdCards,
-    downloadExport, openAttendanceScanner, pushNotification, persistLocalState
+    downloadExport, openAttendanceScanner, pushNotification, persistLocalState,
+    onSaveNow, onRequestRefresh
   });
 
   mount.innerHTML = `
@@ -378,10 +388,14 @@ export function renderEventPanel({
         <div class="bg-white border border-slate-200 rounded-2xl p-4 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 class="text-sm font-bold">3. Matriks Tracking Absensi Peserta di Setiap Sesi</h3>
-              <p class="text-slate-500">Klik tombol pada kolom sesi untuk mencatat/membatalkan kehadiran manual, atau filter sesi tertentu untuk mencari peserta yang bolos/belum hadir.</p>
+              <div class="flex flex-wrap items-center gap-2">
+                <h3 class="text-sm font-bold">3. Matriks Tracking Absensi Peserta di Setiap Sesi</h3>
+                <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">Live • Auto-update</span>
+              </div>
+              <p class="text-slate-500">Klik tombol pada kolom sesi untuk mencatat/membatalkan kehadiran manual, atau pantau hasil scan petugas secara otomatis.</p>
             </div>
             <div class="flex flex-wrap gap-2">
+              <button type="button" data-sync-matrix class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-[#181b2c] font-semibold cursor-pointer">Perbarui Matriks</button>
               <select data-mat-org class="px-3 py-1.5 rounded-xl border border-slate-200">
                 <option value="all">IPNU &amp; IPPNU</option>
                 <option value="IPNU">IPNU</option>
@@ -782,15 +796,19 @@ export function renderEventPanel({
     if (!title || ev.attendance_session_list.includes(title)) return;
     ev.attendance_session_list = [...ev.attendance_session_list, title];
     if (isLiveMode) await supabase.from('events').update({ attendance_session_list: ev.attendance_session_list }).eq('id', ev.id);
+    if (persistLocalState) persistLocalState();
     showToast(`Sesi absensi "${title}" ditambahkan!`);
     redraw();
+    if (onSaveNow) await onSaveNow();
   });
 
   mount.querySelectorAll('[data-set-active-sess]').forEach(b => b.addEventListener('click', async () => {
     ev.active_attendance_session = b.dataset.setActiveSess;
     if (isLiveMode) await supabase.from('events').update({ active_attendance_session: ev.active_attendance_session }).eq('id', ev.id);
-    showToast(`Sesi aktif scanner diatur ke: ${ev.active_attendance_session}`);
+    if (persistLocalState) persistLocalState();
+    showToast(`Sesi aktif diatur ke: ${ev.active_attendance_session} (menyimpan...)`);
     redraw();
+    if (onSaveNow) await onSaveNow();
   }));
 
   mount.querySelectorAll('[data-del-sess]').forEach(b => b.addEventListener('click', async () => {
@@ -800,7 +818,9 @@ export function renderEventPanel({
       ev.active_attendance_session = ev.attendance_session_list[0] || 'Registrasi Awal';
     }
     if (isLiveMode) await supabase.from('events').update({ attendance_session_list: ev.attendance_session_list, active_attendance_session: ev.active_attendance_session }).eq('id', ev.id);
+    if (persistLocalState) persistLocalState();
     redraw();
+    if (onSaveNow) await onSaveNow();
   }));
 
   const matOrg = mount.querySelector('[data-mat-org]');
@@ -856,12 +876,26 @@ export function renderEventPanel({
       r.attendance_sessions = next;
       r.attended_at = next.length ? next[next.length - 1].time : null;
       if (isLiveMode) await supabase.from('registrations').update({ attendance_sessions: next, attended_at: r.attended_at }).eq('id', r.id);
+      if (persistLocalState) persistLocalState();
       drawMatrix();
     }));
   };
   matOrg?.addEventListener('change', drawMatrix);
   matFilter?.addEventListener('change', drawMatrix);
   drawMatrix();
+
+  // Polling otomatis setiap 8 detik khusus saat Tab 3 Matriks Absensi dibuka
+  mount.querySelector('[data-sync-matrix]')?.addEventListener('click', async () => {
+    if (onRequestRefresh) {
+      const updated = await onRequestRefresh(false);
+      if (!updated) showToast('Data matriks sudah paling baru.');
+    }
+  });
+  if (activeEvSubTab === 'attendance' && onRequestRefresh) {
+    matrixPollTimer = setInterval(() => {
+      if (!document.hidden && activeEvSubTab === 'attendance') onRequestRefresh(true);
+    }, 8000);
+  }
 
   mount.querySelector('[data-export-matrix]')?.addEventListener('click', () => {
     const header = ['Tiket QR', 'Organisasi', 'Nama Peserta', 'PAC', ...ev.attendance_session_list, 'Total Sesi Hadir'];
@@ -909,17 +943,28 @@ export function renderEventPanel({
   }));
 
   // Share link handlers
-  mount.querySelector('[data-copy-attlink]')?.addEventListener('click', () => {
+  mount.querySelector('[data-copy-attlink]')?.addEventListener('click', async () => {
+    if (onSaveNow) await onSaveNow();
     navigator.clipboard?.writeText(shareUrl).catch(() => {});
-    showToast('Link absensi QR disalin!');
+    showToast(`Link absensi sesi "${activeSess}" disalin & siap dipakai!`);
   });
-  mount.querySelector('[data-open-scanner]')?.addEventListener('click', () => openAttendanceScanner(ev.id, token));
+  mount.querySelector('[data-open-scanner]')?.addEventListener('click', async () => {
+    if (onSaveNow) await onSaveNow();
+    openAttendanceScanner(ev.id, token, activeSess);
+  });
   mount.querySelector('[data-regen-token]')?.addEventListener('click', async () => {
     const newTok = Math.random().toString(36).slice(2, 8).toUpperCase();
     ev.attendance_token = newTok;
     if (isLiveMode) await supabase.from('events').update({ attendance_token: newTok }).eq('id', ev.id);
+    if (persistLocalState) persistLocalState();
     redraw();
-    showToast('Kode akses petugas diperbarui.');
+    showToast('Menyimpan kode akses baru...');
+    if (onSaveNow) {
+      const res = await onSaveNow();
+      if (res && res.ok !== false) showToast(`Kode akses baru (${newTok}) tersimpan! Siap dibagikan.`);
+    } else {
+      showToast(`Kode akses petugas diperbarui (${newTok}).`);
+    }
   });
 
   // Tab 6 Config form
@@ -1002,17 +1047,26 @@ export function renderEventPanel({
 }
 
 // ==================== HALAMAN SCANNER QR SHAREABLE (TERHUBUNG KE DAFTAR SESI EVENT) ====================
-export function renderAttendanceScannerView({ eventId, token, state, isLiveMode, supabase, showToast, onBack, onSaved }) {
+export function renderAttendanceScannerView({
+  eventId, token, initialSession = '', state, isLiveMode, supabase, showToast,
+  onBack, onSaved, onRecordAttendanceGas
+}) {
   stopCameraScanner();
+  stopMatrixPolling();
   const mount = document.getElementById('attendanceScannerMount');
   if (!mount) return;
   const ev = state.events.find(e => e.id === Number(eventId)) || state.events[0];
   if (!ev) return;
 
-  const sessions = (Array.isArray(ev.attendance_session_list) && ev.attendance_session_list.length)
-    ? ev.attendance_session_list
-    : DEFAULT_ATTENDANCE_SESSIONS;
-  const defaultSess = ev.active_attendance_session || sessions[0];
+  if (!Array.isArray(ev.attendance_session_list) || !ev.attendance_session_list.length) {
+    ev.attendance_session_list = [...DEFAULT_ATTENDANCE_SESSIONS];
+  }
+  const sessions = [...ev.attendance_session_list];
+  const requestedSess = String(initialSession || '').trim();
+  if (requestedSess && !sessions.includes(requestedSess)) {
+    sessions.push(requestedSess);
+  }
+  const defaultSess = requestedSess || ev.active_attendance_session || sessions[0];
 
   mount.innerHTML = `
     <div class="max-w-xl mx-auto space-y-4 text-xs">
@@ -1100,7 +1154,37 @@ export function renderAttendanceScannerView({ eventId, token, state, isLiveMode,
       return;
     }
 
-    if (accessToken !== (ev.attendance_token || 'PRESENSI26')) {
+    // Mode Google Sheets / Apps Script (GitHub Pages atau native GAS): simpan atomik anti-bentrok
+    if (onRecordAttendanceGas) {
+      resBox.className = 'p-3.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-600';
+      resBox.textContent = 'Mencatat & menyinkronkan presensi ke server...';
+      try {
+        const resp = await onRecordAttendanceGas(ev.id, accessToken, ticketCode, sessionName);
+        if (!resp || !resp.ok) {
+          resBox.className = resp?.unverified
+            ? 'p-3.5 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 space-y-1'
+            : 'p-3.5 rounded-xl border border-rose-300 bg-rose-50 text-rose-800';
+          resBox.textContent = resp?.error || 'Gagal mencatat presensi ke server.';
+          return;
+        }
+        const p = resp.participant;
+        const localReg = state.registrations.find(x => Number(x.id) === Number(p.id));
+        if (localReg) {
+          localReg.attended_at = p.time;
+          localReg.attendance_sessions = p.attendance_sessions;
+        }
+        resBox.className = 'p-3.5 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-900 space-y-1';
+        resBox.innerHTML = `<div class="font-bold">HADIR TERCATAT &amp; TERSIMPAN — ${escapeHtml(p.full_name)} (${escapeHtml(p.organisasi)})</div><div>${escapeHtml(p.pac_name)} • Sesi: <strong>${escapeHtml(p.session)}</strong> • Total Hadir: ${p.total_hadir}/${p.total_sesi} sesi</div>`;
+        showToast(`Presensi ${p.full_name} (${p.session}) tersimpan!`);
+        return;
+      } catch (err) {
+        resBox.className = 'p-3.5 rounded-xl border border-rose-300 bg-rose-50 text-rose-800';
+        resBox.textContent = `Gagal terhubung ke server: ${err.message}`;
+        return;
+      }
+    }
+
+    if (accessToken.toUpperCase() !== (ev.attendance_token || 'PRESENSI26').toUpperCase()) {
       resBox.className = 'p-3.5 rounded-xl border border-rose-300 bg-rose-50 text-rose-800';
       resBox.textContent = 'Kode akses petugas tidak cocok.';
       return;
