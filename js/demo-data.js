@@ -1,4 +1,4 @@
-export const APP_VERSION = '5.1.0';
+export const APP_VERSION = '5.3.0';
 export const STATE_SCHEMA_VERSION = 5;
 
 export const NUPEDIA_CATEGORIES = [
@@ -682,12 +682,15 @@ export function migrateAndMergeState(saved) {
     ...k
   }));
 
-  // Pastikan setiap event lama memiliki field logo_url, letter_url, approval_status
+  // Pastikan setiap event lama memiliki field logo_url, letter_url, approval_status, allow_public, lampiran
   merged.events = (merged.events || []).map((e) => ({
     logo_url: '',
     letter_url: '',
     admin_wa: '',
     pc_note: '',
+    allow_public: false,
+    require_rekom: false,
+    require_prev_cert: false,
     ...e
   }));
 

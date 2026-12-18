@@ -326,7 +326,28 @@ export function renderNupediaAdminEditor({ mountId, state, onSave, showToast }) 
         </div>
         <input name="reference_url" type="url" placeholder="Link PDF / Google Drive referensi tambahan (opsional)" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white" />
         <textarea name="summary" rows="2" required placeholder="Ringkasan singkat (tampil di rak perpustakaan)" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white"></textarea>
-        <textarea name="content" rows="7" required placeholder="Isi lengkap bacaan... (Mendukung ## Subjudul, - daftar poin, > kutipan, **tebal**, *miring*)" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white font-mono text-[11px]"></textarea>
+        <div class="flex flex-wrap items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl p-1.5">
+          <span class="text-slate-500 px-1">Format:</span>
+          <button type="button" data-nup-fmt="h2" class="px-2 py-1 rounded bg-white border border-slate-200 font-bold cursor-pointer">Subjudul</button>
+          <button type="button" data-nup-fmt="h3" class="px-2 py-1 rounded bg-white border border-slate-200 font-semibold cursor-pointer">Sub-bagian</button>
+          <button type="button" data-nup-fmt="bold" class="px-2 py-1 rounded bg-white border border-slate-200 font-bold cursor-pointer">B</button>
+          <button type="button" data-nup-fmt="italic" class="px-2 py-1 rounded bg-white border border-slate-200 italic cursor-pointer">I</button>
+          <button type="button" data-nup-fmt="list" class="px-2 py-1 rounded bg-white border border-slate-200 cursor-pointer">&bull; Poin</button>
+          <button type="button" data-nup-fmt="quote" class="px-2 py-1 rounded bg-white border border-slate-200 cursor-pointer">&ldquo; Kutipan</button>
+        </div>
+        <textarea name="content" rows="7" required placeholder="Isi lengkap bacaan... (Gunakan tombol format di atas atau ketik ## Subjudul, **tebal**, *miring*, - poin, > kutipan)" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white font-mono text-[11px]"></textarea>
+        <details class="rounded-xl bg-brand-50/50 border border-brand-200 px-3 py-2 text-[11px] text-slate-600">
+          <summary class="font-bold text-brand-700 cursor-pointer select-none">Panduan Format Penulisan NUPEDIA (Klik untuk lihat contoh)</summary>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-2">
+            <div><code class="px-1 rounded bg-white border font-mono">**teks**</code> &rarr; <strong>tebal</strong></div>
+            <div><code class="px-1 rounded bg-white border font-mono">*teks*</code> &rarr; <em>miring</em></div>
+            <div><code class="px-1 rounded bg-white border font-mono">## Judul Bab</code> &rarr; <strong>Subjudul besar</strong></div>
+            <div><code class="px-1 rounded bg-white border font-mono">### Sub-bab</code> &rarr; <strong>Subjudul kecil</strong></div>
+            <div><code class="px-1 rounded bg-white border font-mono">- isi poin</code> &rarr; Daftar bullet / poin</div>
+            <div><code class="px-1 rounded bg-white border font-mono">&gt; kutipan</code> &rarr; Kotak kutipan / dalil</div>
+          </div>
+          <div class="text-[10px] text-slate-500 pt-1.5">Tips: Tekan <strong>Enter 2 kali</strong> untuk pindah paragraf. Blok teks lalu klik <strong>B</strong> / <strong>I</strong> untuk memformat cepat.</div>
+        </details>
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-4">
             <label class="flex items-center gap-1.5 font-semibold cursor-pointer"><input type="checkbox" name="is_featured" /> Jadikan Bacaan Pilihan</label>
@@ -367,6 +388,21 @@ export function renderNupediaAdminEditor({ mountId, state, onSave, showToast }) 
   `;
 
   const form = mount.querySelector('[data-form="nupedia"]');
+  mount.querySelectorAll('[data-nup-fmt]').forEach((b) => b.addEventListener('click', () => {
+    const ta = form.elements.content;
+    const s = ta.selectionStart || 0;
+    const end = ta.selectionEnd || 0;
+    const sel = ta.value.slice(s, end);
+    const k = b.dataset.nupFmt;
+    const wrap = k === 'bold' ? `**${sel || 'teks tebal'}**`
+      : k === 'italic' ? `*${sel || 'teks miring'}*`
+      : k === 'h2' ? `\n## ${sel || 'Judul Bab'}\n`
+      : k === 'h3' ? `\n### ${sel || 'Sub-bagian'}\n`
+      : k === 'list' ? `\n- ${sel || 'Poin pertama'}\n- Poin kedua\n`
+      : `\n> ${sel || 'Tulis kutipan di sini'}\n`;
+    ta.value = ta.value.slice(0, s) + wrap + ta.value.slice(end);
+    ta.focus();
+  }));
   mount.querySelector('[data-nup-reset]').addEventListener('click', () => {
     form.reset();
     form.elements.id.value = '';
@@ -377,9 +413,9 @@ export function renderNupediaAdminEditor({ mountId, state, onSave, showToast }) 
     const file = e.target.files?.[0];
     if (!file) return;
     try {
-      const dataUrl = await compressImageToDataUrl(file, 1400, 0.90);
+      const dataUrl = await compressImageToDataUrl(file, 2400, 0.96, 2000000);
       form.elements.cover_url.value = dataUrl;
-      showToast?.('Sampul dikompres & siap disimpan!');
+      showToast?.('Sampul kualitas tajam siap disimpan!');
     } catch {
       showToast?.('Gagal memproses gambar sampul.');
     }

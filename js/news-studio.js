@@ -118,6 +118,18 @@ export function renderNewsStudio({ mountId, role, currentUserId, currentUserName
           </div>
 
           <textarea name="content" rows="7" required placeholder="Tulis naskah berita lengkap di sini (awali dengan NAMA KOTA — ...)..." class="w-full px-3 py-2.5 rounded-xl border border-slate-200 leading-relaxed"></textarea>
+          <details class="rounded-xl bg-brand-50/50 border border-brand-200 px-3 py-2 text-[11px] text-slate-600">
+            <summary class="font-bold text-brand-700 cursor-pointer select-none">Panduan Format Penulisan Berita (Klik untuk lihat contoh)</summary>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-2">
+              <div><code class="px-1 rounded bg-white border font-mono">**teks**</code> &rarr; <strong>tebal</strong></div>
+              <div><code class="px-1 rounded bg-white border font-mono">*teks*</code> &rarr; <em>miring</em></div>
+              <div><code class="px-1 rounded bg-white border font-mono">## Judul Bagian</code> &rarr; <strong>Subjudul besar</strong></div>
+              <div><code class="px-1 rounded bg-white border font-mono">### Sub-bagian</code> &rarr; <strong>Subjudul kecil</strong></div>
+              <div><code class="px-1 rounded bg-white border font-mono">- isi poin</code> &rarr; Daftar bullet / poin</div>
+              <div><code class="px-1 rounded bg-white border font-mono">&gt; isi kutipan</code> &rarr; Kotak kutipan narasumber</div>
+            </div>
+            <div class="text-[10px] text-slate-500 pt-1.5">Tips: Tekan <strong>Enter 2 kali</strong> untuk membuat paragraf baru. Kamu juga bisa pakai tombol cepat di atas kotak teks, lalu klik <strong>Live Preview</strong>.</div>
+          </details>
           <div data-preview-box class="hidden p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2 max-h-60 overflow-y-auto"></div>
 
           <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
@@ -194,7 +206,7 @@ export function renderNewsStudio({ mountId, role, currentUserId, currentUserName
   mount.querySelector('[data-action="upload-news-img"]').addEventListener('change', async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    form.elements.thumbnail_url.value = await compressImageToDataUrl(file, 1600, 0.90);
+    form.elements.thumbnail_url.value = await compressImageToDataUrl(file, 2400, 0.96, 2000000);
     showToast('Foto berita dikompres otomatis & siap dipakai!');
   });
 

@@ -1,6 +1,6 @@
 import { DEFAULT_ATTENDANCE_SESSIONS, EVENT_CATEGORIES } from './demo-data.js';
 import {
-  escapeHtml, formatRp, renderOrgBadge, generateRealQrSvg, generateNextCertCode, compressImageToDataUrl
+  escapeHtml, formatRp, renderOrgBadge, generateRealQrSvg, generateNextCertCode, compressImageToDataUrl, normalizeWaPhone
 } from './renderers.js';
 import { renderCertDesigner } from './cert-designer.js';
 import { renderIdCardDesigner } from './idcard-designer.js';
@@ -506,6 +506,21 @@ export function renderEventPanel({
             </div>
             <input type="url" name="letter_url" value="${escapeHtml(ev.letter_url || '')}" placeholder="Link Google Drive Form Surat / Mandat / Juklak (https://...)" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white" />
           </div>
+          <div class="p-3 rounded-xl bg-emerald-50/60 border border-emerald-200 space-y-2">
+            <div class="font-bold text-emerald-800">Akses Peserta &amp; Lampiran Berkas</div>
+            <label class="flex items-center gap-2 font-semibold text-[#181b2c] cursor-pointer">
+              <input type="checkbox" name="allow_public" ${ev.allow_public ? 'checked' : ''} />
+              <span>Buka untuk Umum / Luar Anggota IPNU IPPNU Tulungagung</span>
+            </label>
+            <label class="flex items-center gap-2 text-slate-700 cursor-pointer">
+              <input type="checkbox" name="require_rekom" ${ev.require_rekom ? 'checked' : ''} />
+              <span>Wajibkan lampiran Surat Rekomendasi / Mandat (Link atau Foto)</span>
+            </label>
+            <label class="flex items-center gap-2 text-slate-700 cursor-pointer">
+              <input type="checkbox" name="require_prev_cert" ${ev.require_prev_cert ? 'checked' : ''} />
+              <span>Wajibkan lampiran Sertifikat Pengkaderan Sebelumnya (Link atau Foto)</span>
+            </label>
+          </div>
           <textarea name="requirements" rows="2" placeholder="Persyaratan pendaftaran..." class="w-full px-3 py-2 rounded-xl border border-slate-200">${escapeHtml(ev.requirements || '')}</textarea>
           <input type="url" name="wa_group_url" value="${escapeHtml(ev.wa_group_url || '')}" placeholder="Link Grup WA Peserta" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
           <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
@@ -638,13 +653,14 @@ export function renderEventPanel({
     const rows = base.filter(r => qOrgSel.value === 'all' || (r.organisasi || 'IPNU') === qOrgSel.value);
     qTbody.innerHTML = rows.map(r => `
       <tr class="border-b border-slate-100">
-        <td class="py-2.5 pr-3 font-bold">${escapeHtml(r.full_name)}<div class="text-slate-400 font-normal">${escapeHtml(r.phone_wa)}</div></td>
+        <td class="py-2.5 pr-3 font-bold">${escapeHtml(r.full_name)} ${r.is_external ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[9px] font-extrabold">UMUM</span>' : ''}<div class="text-slate-400 font-normal">${escapeHtml(r.phone_wa)}</div>${(r.rekom_url || r.prev_cert_url) ? `<div class="flex flex-wrap gap-1 pt-0.5">${r.rekom_url ? `<a href="${escapeHtml(r.rekom_url)}" target="_blank" rel="noopener" class="px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 text-[9px] font-bold underline">Rekom &nearr;</a>` : ''}${r.prev_cert_url ? `<a href="${escapeHtml(r.prev_cert_url)}" target="_blank" rel="noopener" class="px-1.5 py-0.5 rounded bg-violet-50 text-violet-700 text-[9px] font-bold underline">Sertif Lama &nearr;</a>` : ''}</div>` : ''}</td>
         <td class="py-2.5 pr-3">${renderOrgBadge(r.organisasi)} <span class="ml-1">${escapeHtml(r.pac_name)}</span></td>
         <td class="py-2.5 pr-3">${escapeHtml(r.payment_method)} • <strong>${formatRp(r.gross_amount)}</strong></td>
         <td class="py-2.5 pr-3"><span class="px-2 py-0.5 rounded font-semibold ${r.payment_status === 'paid' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}">${escapeHtml(r.payment_status)}</span>${r.payment_proof_url ? ` <button type="button" onclick="viewPaymentProofModal(${r.id})" class="ml-1 px-2 py-0.5 rounded bg-sky-50 text-sky-700 font-bold underline cursor-pointer">Lihat Bukti</button>` : ''}</td>
         <td class="py-2.5 pr-3"><span class="px-2 py-0.5 rounded-full font-semibold ${r.verification_status === 'verified' ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'}">${r.verification_status === 'verified' ? 'Sudah Masuk Peserta Resmi' : 'Belum Masuk Peserta'}</span></td>
         <td class="py-2.5 text-right space-x-1">
           <button type="button" onclick="downloadRegNota(${r.id})" class="px-2 py-1 rounded-lg bg-slate-100 text-slate-700 font-semibold cursor-pointer">Nota</button>
+          ${normalizeWaPhone(r.phone_wa) ? `<a href="https://wa.me/${normalizeWaPhone(r.phone_wa)}?text=${encodeURIComponent(`Assalamualaikum ${r.full_name}, ini Panitia ${ev.title}. Status pendaftaran Anda (Order ${r.order_id}): ${r.verification_status === 'verified' ? 'TERVALIDASI / RESMI' : 'menunggu verifikasi'}.`)}" target="_blank" rel="noopener" class="inline-block px-2 py-1 rounded-lg bg-emerald-50 text-emerald-700 font-bold">WA</a>` : ''}
           ${r.verification_status !== 'verified' ? `<button type="button" data-confirm-tx="${r.id}" class="px-3 py-1.5 rounded-lg bg-brand-600 text-white font-semibold cursor-pointer">Konfirmasi Lunas &amp; Masuk Peserta</button>` : `<button type="button" data-revoke-tx="${r.id}" class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 font-semibold cursor-pointer">Kembalikan</button>`}
           <button type="button" data-del-reg="${r.id}" class="px-2 py-1 rounded-lg bg-rose-50 text-rose-700 font-semibold cursor-pointer">Hapus</button>
         </td>
@@ -723,8 +739,9 @@ export function renderEventPanel({
             <div class="w-12 h-12 p-1 rounded-lg border border-slate-200 bg-white">${generateRealQrSvg(r.ticket_qr_code)}</div>
           </td>
           <td class="py-2 pr-3">
-            <div class="font-bold text-slate-900">${escapeHtml(r.full_name)}</div>
+            <div class="font-bold text-slate-900">${escapeHtml(r.full_name)} ${r.is_external ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[9px] font-extrabold">UMUM</span>' : ''}</div>
             <div class="font-mono text-brand-700 font-semibold">${escapeHtml(r.ticket_qr_code)} <span class="text-slate-400 font-sans">• Hadir ${sessCount}/${ev.attendance_session_list.length} sesi</span></div>
+            ${(r.rekom_url || r.prev_cert_url) ? `<div class="flex flex-wrap gap-1 pt-0.5">${r.rekom_url ? `<a href="${escapeHtml(r.rekom_url)}" target="_blank" rel="noopener" class="px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 text-[9px] font-bold underline">Rekom &nearr;</a>` : ''}${r.prev_cert_url ? `<a href="${escapeHtml(r.prev_cert_url)}" target="_blank" rel="noopener" class="px-1.5 py-0.5 rounded bg-violet-50 text-violet-700 text-[9px] font-bold underline">Sertif Lama &nearr;</a>` : ''}</div>` : ''}
           </td>
           <td class="py-2 pr-3">
             <div>${renderOrgBadge(r.organisasi)}</div>
@@ -742,9 +759,9 @@ export function renderEventPanel({
             </select>
             <input type="text" data-eval-note="${r.id}" value="${escapeHtml(r.eval_note || '')}" placeholder="Catatan evaluasi..." class="block w-40 px-2 py-1 rounded-lg border border-slate-200" />
           </td>
-          <td class="py-2 text-right">
-            ${grad === 'lulus' && !r.certificate_code ? `<button type="button" data-issue-cert="${r.id}" class="px-2.5 py-1.5 rounded-lg bg-slate-900 text-white font-semibold">Terbit Sertifikat</button>` : ''}
-            ${r.certificate_code ? `<button type="button" data-print-cert="${r.id}" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 font-semibold">Cetak Sertifikat</button>` : ''}
+          <td class="py-2 text-right space-y-1">
+            ${grad === 'lulus' && !r.certificate_code ? `<button type="button" data-issue-cert="${r.id}" class="px-2.5 py-1.5 rounded-lg bg-slate-900 text-white font-semibold cursor-pointer">Terbit Sertifikat</button>` : ''}
+            ${r.certificate_code ? `<div class="flex flex-wrap justify-end gap-1"><button type="button" data-print-cert="${r.id}" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 font-semibold cursor-pointer">Cetak</button>${normalizeWaPhone(r.phone_wa) ? `<a href="https://wa.me/${normalizeWaPhone(r.phone_wa)}?text=${encodeURIComponent(`Assalamualaikum ${r.full_name}, selamat! Anda dinyatakan LULUS pada *${ev.title}*.\n\nNo. E-Sertifikat: *${r.certificate_code}*\nValidasi & unduh melalui: ${shareBase}?page=verify`)}" target="_blank" rel="noopener" title="Kirim info sertifikat ke WA peserta (lampirkan PNG hasil download jika perlu)" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white font-bold">Kirim WA</a>` : ''}</div>` : ''}
           </td>
         </tr>
       `;
@@ -1045,7 +1062,10 @@ export function renderEventPanel({
         letter_url: cfgForm.elements.letter_url.value.trim(),
         requirements: cfgForm.elements.requirements.value.trim(),
         wa_group_url: cfgForm.elements.wa_group_url.value.trim(),
-        is_open: cfgForm.elements.is_open.checked
+        is_open: cfgForm.elements.is_open.checked,
+        allow_public: Boolean(cfgForm.elements.allow_public?.checked),
+        require_rekom: Boolean(cfgForm.elements.require_rekom?.checked),
+        require_prev_cert: Boolean(cfgForm.elements.require_prev_cert?.checked)
       };
       if (isLiveMode) await supabase.from('events').update(updates).eq('id', ev.id);
       Object.assign(ev, updates);

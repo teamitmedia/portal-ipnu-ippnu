@@ -344,7 +344,7 @@ export function renderRichArticle(rawText) {
   return out.join('\n');
 }
 
-export function compressImageToDataUrl(file, maxWidth = 1600, quality = 0.90) {
+export function compressImageToDataUrl(file, maxWidth = 1800, quality = 0.92, skipIfSmallerBytes = 0) {
   return new Promise((resolve, reject) => {
     if (file.type === 'image/svg+xml') {
       const r = new FileReader();
@@ -354,18 +354,26 @@ export function compressImageToDataUrl(file, maxWidth = 1600, quality = 0.90) {
     }
     const reader = new FileReader();
     reader.onload = () => {
+      const rawDataUrl = String(reader.result || '');
       const img = new Image();
       img.onload = () => {
+        // Jika ukuran file sudah ringan & lebar tidak melebihi batas, pertahankan file asli tanpa kompresi ulang (tajam 100%)
+        if (skipIfSmallerBytes > 0 && (file.size || 0) <= skipIfSmallerBytes && img.width <= maxWidth) {
+          return resolve(rawDataUrl);
+        }
         const ratio = img.width > maxWidth ? (maxWidth / img.width) : 1;
         const canvas = document.createElement('canvas');
         canvas.width = Math.round(img.width * ratio);
         canvas.height = Math.round(img.height * ratio);
         const ctx = canvas.getContext('2d');
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL('image/jpeg', quality));
+        const outMime = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
+        resolve(outMime === 'image/png' ? canvas.toDataURL('image/png') : canvas.toDataURL('image/jpeg', quality));
       };
-      img.onerror = () => resolve(String(reader.result || ''));
-      img.src = String(reader.result || '');
+      img.onerror = () => resolve(rawDataUrl);
+      img.src = rawDataUrl;
     };
     reader.onerror = () => reject(new Error('Gagal membaca file gambar.'));
     reader.readAsDataURL(file);
