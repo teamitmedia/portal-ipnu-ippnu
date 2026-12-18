@@ -131,6 +131,21 @@ async function silentPullFromGas(silent = true) {
   return false;
 }
 
+window.manualSubtleRefresh = async function () {
+  const btn = document.getElementById('subtleRefreshBtn');
+  if (btn) btn.classList.add('is-spinning');
+  try {
+    if (isGasMode) {
+      const updated = await silentPullFromGas(false);
+      if (!updated) showToast('Data sudah paling baru.');
+    } else {
+      location.reload();
+    }
+  } finally {
+    setTimeout(() => btn?.classList.remove('is-spinning'), 450);
+  }
+};
+
 function startGasAutoSync() {
   if (!isGasMode) return;
   setInterval(() => silentPullFromGas(true), 120000);
@@ -397,7 +412,7 @@ function initInteractiveMotion() {
     setTimeout(() => {
       splash.classList.add('splash-hidden');
       document.body.classList.add('page-ready');
-    }, reduced ? 0 : 620);
+    }, reduced ? 0 : 1050);
   } else {
     document.body.classList.add('page-ready');
   }
@@ -739,6 +754,10 @@ function checkAttendanceHashRoute() {
     }
     if (page === 'berita' && sp.get('id')) {
       window.openNewsPage(Number(sp.get('id')));
+      return;
+    }
+  if (sp.get('page') === 'verify') {
+      window.navigateTo('verify');
       return;
     }
     if (page === 'nupedia') {
@@ -1242,6 +1261,7 @@ function renderPublicEvents() {
             <div class="text-xs text-slate-500 mt-0.5 leading-relaxed">${escapeHtml(ev.organizer_name)}<br/>${escapeHtml(ev.start_date)} • ${escapeHtml(ev.location)}</div>
           </div>
         </div>
+        ${ev.allow_public ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-extrabold mr-1">Terbuka untuk Umum</span>` : ''}
         ${ev.letter_url ? `<a href="${escapeHtml(ev.letter_url)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-lime-50 border border-lime-200 text-lime-900 text-[10px] font-bold hover:bg-lime-100">Unduh Form Surat / Mandat &nearr;</a>` : ''}
       </div>
       <div class="flex gap-2 pt-1">
@@ -1687,6 +1707,39 @@ function applyVerifiedMemberToForm(found) {
   if (found.pac_name) document.getElementById('regPacSelect').value = found.pac_name;
 }
 
+let regMode = 'member';
+
+window.switchRegMode = function (mode) {
+  regMode = (mode === 'external' && activeEventForReg?.allow_public) ? 'external' : 'member';
+  const tabM = document.getElementById('regTabMember');
+  const tabE = document.getElementById('regTabExternal');
+  const gate = document.getElementById('regMemberGateBox');
+  const locked = document.getElementById('regLockedFieldsWrap');
+  const roWrap = document.getElementById('regMemberReadonlyFields');
+  const extWrap = document.getElementById('regExternalFieldsWrap');
+  const hint = document.getElementById('regBeforeVerifyHint');
+  if (tabM) tabM.className = `py-2 rounded-full cursor-pointer transition ${regMode === 'member' ? 'bg-brand-600 text-white' : 'text-slate-600 hover:text-[#181b2c]'}`;
+  if (tabE) tabE.className = `py-2 rounded-full cursor-pointer transition ${regMode === 'external' ? 'bg-emerald-600 text-white' : 'text-slate-600 hover:text-[#181b2c]'}`;
+  if (regMode === 'external') {
+    gate?.classList.add('hidden');
+    roWrap?.classList.add('hidden');
+    extWrap?.classList.remove('hidden');
+    locked?.classList.remove('hidden');
+    hint?.classList.add('hidden');
+  } else {
+    gate?.classList.remove('hidden');
+    roWrap?.classList.remove('hidden');
+    extWrap?.classList.add('hidden');
+    if (verifiedMemberForReg) {
+      locked?.classList.remove('hidden');
+      hint?.classList.add('hidden');
+    } else {
+      locked?.classList.add('hidden');
+      hint?.classList.remove('hidden');
+    }
+  }
+};
+
 window.openRegModal = function (eventId) {
   activeEventForReg = state.events.find(e => e.id === eventId) || state.events[0];
   if (!activeEventForReg) return;
@@ -1703,6 +1756,22 @@ window.openRegModal = function (eventId) {
   document.getElementById('regBeforeVerifyHint').classList.remove('hidden');
   document.getElementById('regVerifiedKaderId').value = '';
   verifiedMemberForReg = null;
+  regMode = 'member';
+
+  // Tampilkan switcher Umum jika event dibuka untuk luar anggota Tulungagung
+  const switcher = document.getElementById('regModeSwitcher');
+  if (switcher) switcher.classList.toggle('hidden', !activeEventForReg.allow_public);
+  ['regExtName', 'regExtOrigin', 'regExtPhoneWa', 'regRekomUrl', 'regPrevCertUrl'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+
+  // Tampilkan lampiran berkas sesuai setting event
+  const needRekom = Boolean(activeEventForReg.require_rekom);
+  const needPrev = Boolean(activeEventForReg.require_prev_cert);
+  document.getElementById('regAttachmentsWrap')?.classList.toggle('hidden', !needRekom && !needPrev);
+  document.getElementById('regRekomBox')?.classList.toggle('hidden', !needRekom);
+  document.getElementById('regPrevCertBox')?.classList.toggle('hidden', !needPrev);
 
   const paySec = document.getElementById('regPaymentMethodSection');
   const freeBox = document.getElementById('regFreeNoticeBox');
@@ -1743,6 +1812,7 @@ window.openRegModal = function (eventId) {
   } else {
     document.getElementById('autofillKey').value = '';
   }
+  window.switchRegMode(regMode);
 
   document.getElementById('regModal').classList.remove('hidden');
 };
@@ -1931,15 +2001,49 @@ window.tryAutofillKader = async function () {
 
 document.getElementById('eventRegForm').addEventListener('submit', async (e) => {
   e.preventDefault();
-  if (!verifiedMemberForReg) {
-    return showToast('Wajib verifikasi NIA / No. WA anggota terdaftar terlebih dahulu!');
+  const isExternal = regMode === 'external' && Boolean(activeEventForReg?.allow_public);
+  const rekomUrl = document.getElementById('regRekomUrl')?.value.trim() || '';
+  const prevCertUrl = document.getElementById('regPrevCertUrl')?.value.trim() || '';
+  if (activeEventForReg?.require_rekom && !rekomUrl) {
+    return showToast('Harap lampirkan Surat Rekomendasi / Mandat (link atau upload foto).');
+  }
+  if (activeEventForReg?.require_prev_cert && !prevCertUrl) {
+    return showToast('Harap lampirkan Sertifikat Pengkaderan Sebelumnya (link atau upload foto).');
+  }
+
+  let registrant = null;
+  if (isExternal) {
+    const extName = document.getElementById('regExtName')?.value.trim() || '';
+    const extOrg = document.getElementById('regExtOrg')?.value || 'Umum';
+    const extGender = document.getElementById('regExtGender')?.value || 'L';
+    const extOrigin = document.getElementById('regExtOrigin')?.value.trim() || '';
+    const extWa = document.getElementById('regExtPhoneWa')?.value.trim() || '';
+    if (!extName || !extOrigin || !extWa) {
+      return showToast('Lengkapi Nama Lengkap, Asal Instansi/Daerah, dan No. WhatsApp aktif.');
+    }
+    registrant = {
+      id: null,
+      organisasi: extOrg,
+      gender: extGender,
+      full_name: extName,
+      pac_name: extOrigin,
+      pr_pk_name: '',
+      phone_wa: extWa,
+      nia: 'UMUM'
+    };
+  } else {
+    if (!verifiedMemberForReg) {
+      return showToast('Wajib verifikasi NIA / No. WA anggota terdaftar terlebih dahulu!');
+    }
+    registrant = verifiedMemberForReg;
   }
 
   // Anti-duplikat pendaftaran pada event yang sama
+  const normPhone = String(registrant.phone_wa || '').replace(/\D/g, '');
   const existing = state.registrations.find(r =>
     r.event_id === activeEventForReg.id &&
-    ((verifiedMemberForReg.nia && r.nia === verifiedMemberForReg.nia) ||
-     (r.phone_wa && r.phone_wa.replace(/\D/g, '') === String(verifiedMemberForReg.phone_wa || '').replace(/\D/g, '')))
+    ((!isExternal && registrant.nia && r.nia === registrant.nia) ||
+     (normPhone && r.phone_wa && r.phone_wa.replace(/\D/g, '') === normPhone))
   );
   if (existing) {
     showToast('Anda sudah terdaftar pada event ini! Membuka kembali status & nota Anda.');
@@ -1951,13 +2055,16 @@ document.getElementById('eventRegForm').addEventListener('submit', async (e) => 
   const chosenMethod = document.querySelector('input[name="regPayChoice"]:checked')?.value || 'transfer_bank';
   const payload = {
     event_id: activeEventForReg.id,
-    kader_id: verifiedMemberForReg.id,
-    organisasi: verifiedMemberForReg.organisasi || 'IPNU',
-    full_name: verifiedMemberForReg.full_name,
-    pac_name: verifiedMemberForReg.pac_name,
-    pr_pk_name: verifiedMemberForReg.pr_pk_name || '',
-    phone_wa: verifiedMemberForReg.phone_wa,
-    nia: verifiedMemberForReg.nia || null,
+    kader_id: registrant.id,
+    is_external: isExternal,
+    organisasi: registrant.organisasi || 'IPNU',
+    full_name: registrant.full_name,
+    pac_name: registrant.pac_name,
+    pr_pk_name: registrant.pr_pk_name || '',
+    phone_wa: registrant.phone_wa,
+    nia: isExternal ? 'UMUM' : (registrant.nia || null),
+    rekom_url: rekomUrl,
+    prev_cert_url: prevCertUrl,
     chosen_method: chosenMethod,
     extra_answers
   };
@@ -1994,15 +2101,17 @@ document.getElementById('eventRegForm').addEventListener('submit', async (e) => 
     };
   }
 
-  pushNotification({
-    target_role: 'kader',
-    target_key: verifiedMemberForReg.nia || verifiedMemberForReg.phone_wa,
-    title: `Pendaftaran ${activeEventForReg.title}`,
-    message: result.registration.verification_status === 'verified'
-      ? 'Anda resmi terdaftar di event ini. Tiket QR sudah aktif.'
-      : `Tagihan ${formatRp(result.registration.gross_amount)} (Order ${result.registration.order_id}). Silakan selesaikan pembayaran & unggah bukti.`,
-    status: result.registration.verification_status === 'verified' ? 'success' : 'warning'
-  });
+  if (!isExternal) {
+    pushNotification({
+      target_role: 'kader',
+      target_key: registrant.nia || registrant.phone_wa,
+      title: `Pendaftaran ${activeEventForReg.title}`,
+      message: result.registration.verification_status === 'verified'
+        ? 'Anda resmi terdaftar di event ini. Tiket QR sudah aktif.'
+        : `Tagihan ${formatRp(result.registration.gross_amount)} (Order ${result.registration.order_id}). Silakan selesaikan pembayaran & unggah bukti.`,
+      status: result.registration.verification_status === 'verified' ? 'success' : 'warning'
+    });
+  }
 
   syncToGoogleSheet(state.settings, {
     action: 'upsert',
@@ -2577,7 +2686,7 @@ window.updateSliderSpeed = async function (ms) {
 document.getElementById('slideFileUpload').addEventListener('change', async (e) => {
   const file = e.target.files?.[0];
   if (!file) return;
-  document.getElementById('slideImgIn').value = await compressImageToDataUrl(file, 1600, 0.90);
+  document.getElementById('slideImgIn').value = await compressImageToDataUrl(file, 2400, 0.96, 2000000);
   showToast('Foto banner dikompres & siap disimpan!');
 });
 document.getElementById('addSliderForm').addEventListener('submit', async (e) => {
@@ -3640,6 +3749,7 @@ window.runPublicVerify = async function () {
         <div class="flex flex-wrap gap-2 pt-1">
           ${!isVerified ? `<button onclick="resumePaymentModal(${reg.id})" class="px-3.5 py-1.5 rounded-full bg-brand-600 text-white font-bold cursor-pointer">Lanjutkan Pembayaran</button>` : ''}
           <button onclick="downloadRegNota(${reg.id})" class="px-3.5 py-1.5 rounded-full bg-[#181b2c] text-[#a3e635] font-bold cursor-pointer">Download Nota</button>
+          ${reg.certificate_code ? `<button onclick="previewCertificateModal(${reg.id})" class="px-3.5 py-1.5 rounded-full bg-emerald-600 text-white font-bold cursor-pointer">Lihat / Download Sertifikat</button>` : ''}
         </div>
       `;
       return;
@@ -3684,6 +3794,18 @@ document.getElementById('restoreJsonInput')?.addEventListener('change', async (e
   e.target.value = '';
 });
 document.getElementById('publicPacStatusFilter')?.addEventListener('change', renderPublicPacDirectory);
+['regRekomFile:regRekomUrl:Surat rekomendasi', 'regPrevCertFile:regPrevCertUrl:Sertifikat sebelumnya'].forEach((spec) => {
+  const [fId, uId, lbl] = spec.split(':');
+  document.getElementById(fId)?.addEventListener('change', async (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    try {
+      document.getElementById(uId).value = await compressImageToDataUrl(f, 1800, 0.92, 1500000);
+      showToast(`${lbl} siap dikirim!`);
+    } catch { showToast(`Gagal membaca file ${lbl.toLowerCase()}.`); }
+    e.target.value = '';
+  });
+});
 document.getElementById('adminWilayahFilterStatus')?.addEventListener('change', renderAdminTabWilayah);
 document.getElementById('adminPacNonAktifDropdown')?.addEventListener('change', (e) => {
   if (e.target.value) {

@@ -621,3 +621,36 @@ section[id], div[id] {
     animation: none !important;
   }
 }
+
+/* ============================================================================
+ * REV 5.3 — MASCOT SPLASH WAVE & BLINK + SUBTLE REFRESH BUTTON
+ * ============================================================================ */
+@keyframes mascotBob {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-6px) scale(1.02); }
+}
+@keyframes mascotWave {
+  0%, 100% { transform: rotate(0deg); }
+  20% { transform: rotate(28deg); }
+  40% { transform: rotate(-16deg); }
+  60% { transform: rotate(24deg); }
+  80% { transform: rotate(-10deg); }
+}
+@keyframes mascotBlink {
+  0%, 44%, 52%, 100% { transform: scaleY(1); }
+  48% { transform: scaleY(0.12); }
+}
+.mascot-bob { animation: mascotBob 1.9s ease-in-out infinite; }
+.mascot-arm {
+  transform-box: fill-box;
+  transform-origin: 15% 85%;
+  animation: mascotWave 1.25s ease-in-out infinite;
+}
+.mascot-eye {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: mascotBlink 2.8s ease-in-out infinite;
+}
+.is-spinning svg {
+  animation: haloSpin 0.75s linear infinite;
+}
