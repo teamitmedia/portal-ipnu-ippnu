@@ -1,5 +1,5 @@
-export const APP_VERSION = '6.0.0';
-export const STATE_SCHEMA_VERSION = 6;
+export const APP_VERSION = '6.1.0';
+export const STATE_SCHEMA_VERSION = 7;
 
 export const NUPEDIA_CATEGORIES = [
   'Sejarah NU',
@@ -622,6 +622,118 @@ export function createInitialState() {
         updated_at: '2026-12-18'
       }
     ],
+    quiz_questions: [
+      {
+        id: 1, paket: 'Sejarah NU & Aswaja',
+        question: 'Kapan Nahdlatul Ulama (NU) resmi didirikan di Surabaya?',
+        options: ['31 Januari 1926 / 16 Rajab 1344 H', '24 Februari 1954 / 20 Jumadil Akhir 1373 H', '17 Agustus 1945 / 9 Ramadhan 1364 H', '2 Maret 1955 / 8 Rajab 1374 H'],
+        answer: 0,
+        explanation: 'NU didirikan pada 16 Rajab 1344 H bertepatan 31 Januari 1926 M di Kampung Kertopaten, Surabaya oleh para ulama pesantren dipimpin Hadratussyaikh KH. Hasyim Asy’ari.'
+      },
+      {
+        id: 2, paket: 'Dasar Makesta',
+        question: 'Siapakah Ketua Umum pertama Ikatan Pelajar Nahdlatul Ulama (IPNU) saat berdiri tahun 1954 di Semarang?',
+        options: ['KH. Abdul Wahab Chasbullah', 'Prof. Dr. KH. Moh. Tolchah Mansoer', 'KH. Idham Chalid', 'KH. Bisri Syansuri'],
+        answer: 1,
+        explanation: 'Prof. Dr. KH. Moh. Tolchah Mansoer terpilih sebagai Ketua Umum pertama Pimpinan Pusat IPNU saat Konferensi Besar LP Ma’arif NU di Semarang pada 24 Februari 1954.'
+      },
+      {
+        id: 3, paket: 'Dasar Makesta',
+        question: 'Kapan dan di mana Ikatan Pelajar Putri Nahdlatul Ulama (IPPNU) resmi didirikan?',
+        options: ['24 Februari 1954 di Semarang', '2 Maret 1955 di Malang', '31 Januari 1926 di Surabaya', '22 Oktober 1945 di Jombang'],
+        answer: 1,
+        explanation: 'IPPNU lahir pada 8 Rajab 1374 H / 2 Maret 1955 M di Malang, Jawa Timur dengan Ketua Umum pertama Hj. Umroh Mahfudzoh.'
+      },
+      {
+        id: 4, paket: 'Dasar Makesta',
+        question: 'Apa trilogi semboyan perjuangan kader IPNU dan IPPNU?',
+        options: ['Beriman, Bekerja, Berjaya', 'Belajar, Berjuang, Bertaqwa', 'Cerdas, Tangkas, Mandiri', 'Santri, Pelajar, Pemimpin'],
+        answer: 1,
+        explanation: 'Trilogi kader IPNU IPPNU adalah Belajar, Berjuang, dan Bertaqwa — memadukan keilmuan, pengabdian sosial, dan ketakwaan.'
+      },
+      {
+        id: 5, paket: 'Sejarah NU & Aswaja',
+        question: 'Dalam bidang akidah, Ahlussunnah wal Jama’ah An-Nahdliyah mengikuti manhaj ulama siapa?',
+        options: ['Imam Syafi’i & Imam Malik', 'Imam Abu Hasan Al-Asy’ari & Imam Abu Mansur Al-Maturidi', 'Imam Al-Ghazali & Imam Al-Junaid', 'Imam Hanafi & Imam Hanbali'],
+        answer: 1,
+        explanation: 'Aswaja NU mengikuti Imam Abu Hasan Al-Asy’ari & Imam Abu Mansur Al-Maturidi dalam Akidah, empat madzhab dalam Fikih, serta Imam Al-Junaid & Imam Al-Ghazali dalam Tasawuf.'
+      },
+      {
+        id: 6, paket: 'Sejarah NU & Aswaja',
+        question: 'Sikap moderat atau mengambil jalan tengah dalam prinsip kemasyarakatan NU disebut?',
+        options: ['Tasamuh', 'Tawasuth', 'Tawazun', 'I’tidal'],
+        answer: 1,
+        explanation: 'Tawasuth artinya moderat (jalan tengah), Tawazun (seimbang), Tasamuh (toleran), dan I’tidal (tegak lurus/adil).'
+      },
+      {
+        id: 7, paket: 'Keorganisasian',
+        question: 'Urutan jenjang kaderisasi formal berjenjang di IPNU IPPNU yang benar adalah...',
+        options: ['Lakmud → Makesta → Lakut', 'Makesta → Lakmud → Lakut', 'Diklatama → Makesta → Lakmud', 'Makesta → Lakut → Lakmud'],
+        answer: 1,
+        explanation: 'Jenjang pengkaderan formal berurutan: MAKESTA (dasar), LAKMUD (menengah), lalu LAKUT (utama).'
+      },
+      {
+        id: 8, paket: 'Keorganisasian',
+        question: 'Tingkatan kepengurusan IPNU IPPNU di tingkat sekolah, madrasah, atau pondok pesantren disebut...',
+        options: ['Pimpinan Ranting (PR)', 'Pimpinan Anak Cabang (PAC)', 'Pimpinan Komisariat (PK)', 'Pimpinan Cabang (PC)'],
+        answer: 2,
+        explanation: 'Pimpinan Komisariat (PK) berada di lingkungan lembaga pendidikan (sekolah/madrasah/pesantren), sedangkan PR berada di tingkat desa/kelurahan.'
+      },
+      {
+        id: 9, paket: 'Keorganisasian',
+        question: 'Lembaga semi-otonom kepanduan, lingkungan hidup, dan siaga bencana di IPNU dan IPPNU bernama...',
+        options: ['LPJ & Litbang', 'CBP & KPP', 'Banser & Fatayat', 'Pagar Nusa & IPNU'],
+        answer: 1,
+        explanation: 'CBP (Corp Brigade Pembangunan) untuk IPNU dan KPP (Korp Pelajar Putri) untuk IPPNU.'
+      },
+      {
+        id: 10, paket: 'Sejarah NU & Aswaja',
+        question: 'Syair kebangsaan "Ya Lal Wathon" yang biasa dinyanyikan pelajar NU diciptakan oleh...',
+        options: ['KH. Hasyim Asy’ari', 'KH. Abdul Wahab Chasbullah', 'KH. Bisri Mustofa', 'KH. Abdurrahman Wahid'],
+        answer: 1,
+        explanation: 'Syair Ya Lal Wathon (Hubbul Wathon Minal Iman) digubah oleh KH. Abdul Wahab Chasbullah pada tahun 1916 untuk membangkitkan cinta tanah air.'
+      }
+    ],
+    quiz_scores: [
+      { id: 1, name: 'Ahmad Fauzi', pac: 'PAC Boyolangu', paket: 'Semua Paket', score: 90, correct: 9, total: 10, date: '2026-12-20' },
+      { id: 2, name: 'Nabila Azzahra', pac: 'PAC Ngunut', paket: 'Dasar Makesta', score: 100, correct: 3, total: 3, date: '2026-12-21' }
+    ],
+    pelajar_works: [
+      {
+        id: 1, title: 'Konveksi Jas & PDL IPNU IPPNU Tulungagung', category: 'UMKM & Produk',
+        creator_name: 'Rekan Dimas Pratama', pac_name: 'PAC Boyolangu', organisasi: 'IPNU',
+        price_label: 'Mulai Rp 135.000', phone_wa: '081234567890',
+        description: 'Jahit jas resmi IPNU/IPPNU, seragam CBP/KPP, dan kaos panitia Makesta/Lakmud dengan bordir komputer presisi.',
+        image_url: './assets/slide-lakmud.svg', link_url: '', likes: 24, status: 'approved', created_at: '2026-12-18'
+      },
+      {
+        id: 2, title: 'Jasa Desain Pamflet, Feed IG & Live Streaming Event', category: 'Desain & Media',
+        creator_name: 'Studio Pelajar Kreatif', pac_name: 'PAC Kedungwaru', organisasi: 'IPNU & IPPNU',
+        price_label: 'Mulai Rp 35.000', phone_wa: '085612349988',
+        description: 'Membantu PAC/Ranting membuat poster kegiatan, twibbon, backdrop panggung, hingga dokumentasi aftermovie.',
+        image_url: './assets/slide-pac.svg', link_url: '', likes: 19, status: 'approved', created_at: '2026-12-19'
+      },
+      {
+        id: 3, title: 'Kripik Tempe & Snack Box Rapat Pelajar', category: 'Kuliner Kader',
+        creator_name: 'Rekanita Siti Aminah', pac_name: 'PAC Ngunut', organisasi: 'IPPNU',
+        price_label: 'Rp 10.000 / box', phone_wa: '085712341122',
+        description: 'Paket konsumsi snack box ekonomis & higienis khusus kegiatan rapat, seminar, dan pengkaderan di Tulungagung.',
+        image_url: './assets/slide-pac.svg', link_url: '', likes: 31, status: 'approved', created_at: '2026-12-20'
+      },
+      {
+        id: 4, title: 'Antologi Esai: Pelajar NU di Era Kecerdasan Buatan', category: 'Karya Tulis & Esai',
+        creator_name: 'LPJ PC Tulungagung', pac_name: 'PC Tulungagung', organisasi: 'IPNU & IPPNU',
+        price_label: 'Gratis / E-Book', phone_wa: '081200001954',
+        description: 'Kumpulan gagasan reflektif kader pelajar Tulungagung tentang etika digital, literasi Aswaja, dan kepemimpinan muda.',
+        image_url: './assets/slide-lakmud.svg', link_url: '', likes: 42, status: 'approved', created_at: '2026-12-21'
+      }
+    ],
+    calendar_agendas: [
+      { id: 1, title: 'Rapat Koordinasi Pimpinan Cabang & 19 PAC', date: '2026-12-27', org: 'IPNU & IPPNU', category: 'Rapat / Koordinasi', location: 'Gedung PCNU Tulungagung', note: 'Evaluasi akhir tahun & penjadwalan kaderisasi Q1 2027.' },
+      { id: 2, title: 'Harlah Nahdlatul Ulama (NU)', date: '2027-01-31', org: 'IPNU & IPPNU', category: 'Hari Besar NU', location: 'Kabupaten Tulungagung', note: 'Istighosah & refleksi Harlah NU.' },
+      { id: 3, title: 'Harlah IPNU (24 Februari)', date: '2027-02-24', org: 'IPNU', category: 'Hari Besar NU', location: 'Seluruh PAC/PR/PK', note: 'Peringatan Hari Lahir Ikatan Pelajar Nahdlatul Ulama.' },
+      { id: 4, title: 'Harlah IPPNU (2 Maret)', date: '2027-03-02', org: 'IPPNU', category: 'Hari Besar NU', location: 'Seluruh PAC/PR/PK', note: 'Peringatan Hari Lahir Ikatan Pelajar Putri Nahdlatul Ulama.' }
+    ],
     users: [
       { id: 'demo-pc', username: 'admin_pc_ipnu', password: '123', full_name: 'Sekretaris PC IPNU Tulungagung', organisasi: 'IPNU', role: 'admin_main', wilayah: { nama: 'PC Tulungagung' }, is_active: true },
       { id: 'demo-pac', username: 'admin_boyolangu', password: '123', full_name: 'Admin PAC Boyolangu', organisasi: 'IPNU & IPPNU', role: 'admin_pac', wilayah_id: 3, wilayah: { nama: 'PAC Boyolangu' }, is_active: true },
@@ -655,6 +767,10 @@ export function migrateAndMergeState(saved) {
     org_departments: Array.isArray(saved.org_departments) && saved.org_departments.length ? saved.org_departments : base.org_departments,
     org_topology: Array.isArray(saved.org_topology) && saved.org_topology.length ? saved.org_topology : base.org_topology,
     nupedia: Array.isArray(saved.nupedia) && saved.nupedia.length ? saved.nupedia : base.nupedia,
+    quiz_questions: Array.isArray(saved.quiz_questions) && saved.quiz_questions.length ? saved.quiz_questions : base.quiz_questions,
+    quiz_scores: Array.isArray(saved.quiz_scores) ? saved.quiz_scores : base.quiz_scores,
+    pelajar_works: Array.isArray(saved.pelajar_works) && saved.pelajar_works.length ? saved.pelajar_works : base.pelajar_works,
+    calendar_agendas: Array.isArray(saved.calendar_agendas) && saved.calendar_agendas.length ? saved.calendar_agendas : base.calendar_agendas,
     notifications: Array.isArray(saved.notifications) ? saved.notifications : base.notifications
   };
   delete merged.chat_groups;

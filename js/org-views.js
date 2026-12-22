@@ -133,13 +133,23 @@ export function renderStatsChartsPage({ state }) {
   mount.innerHTML = `
     <div class="space-y-6">
       <div class="navy-surface rounded-[30px] p-6 sm:p-8 text-white flex flex-wrap items-center justify-between gap-4 stagger-in relative overflow-hidden">
-        <div class="absolute -right-12 -top-12 w-56 h-56 rounded-full bg-brand-600/25 blur-3xl pointer-events-none"></div>
-        <div class="space-y-1 relative z-10">
+        <div class="floating-orb-deco absolute -right-12 -top-12 w-56 h-56 rounded-full bg-brand-600/25 blur-3xl pointer-events-none"></div>
+        <div class="floating-orb-deco-alt absolute left-10 -bottom-16 w-44 h-44 rounded-full bg-[#a3e635]/15 blur-3xl pointer-events-none"></div>
+        <div class="space-y-1 relative z-10 flex-1 min-w-[240px]">
           <span class="inline-block px-3 py-1 rounded-full bg-white/10 text-[#a3e635] text-[11px] font-bold">Analitik Real-Time</span>
           <h1 class="font-display text-2xl sm:text-3xl font-extrabold">Statistik &amp; Chart Anggota Tulungagung</h1>
           <p class="text-xs sm:text-sm text-white/70">Sebaran anggota terdaftar, keaktifan, jenjang pengkaderan, serta partisipasi event (Media, Olahraga, Sosial, dll).</p>
         </div>
-        <button onclick="navigateTo('public')" class="relative z-10 px-4 py-2.5 rounded-full bg-white/10 hover:bg-white/20 text-xs font-bold cursor-pointer">&larr; Kembali ke Beranda</button>
+        <div class="relative z-10 flex items-center gap-3">
+          <div class="interactive-float-obj w-16 h-16 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center shadow-lg" title="Grafik Hidup">
+            <svg class="w-10 h-10" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+              <rect class="bar-dance-1" x="8" y="20" width="8" height="20" rx="4" fill="#c4b5fd"/>
+              <rect class="bar-dance-2" x="20" y="12" width="8" height="28" rx="4" fill="#a3e635"/>
+              <rect class="bar-dance-3" x="32" y="16" width="8" height="24" rx="4" fill="#ffffff"/>
+            </svg>
+          </div>
+          <button onclick="navigateTo('public')" class="px-4 py-2.5 rounded-full bg-white/10 hover:bg-white/20 text-xs font-bold cursor-pointer">&larr; Beranda</button>
+        </div>
       </div>
 
       <!-- KPI Cards -->
@@ -265,13 +275,28 @@ export function renderAboutAndOrgPage({ state, onOpenDept }) {
     <div class="space-y-8">
       <!-- Hero Profil & Visi Misi -->
       <div class="navy-surface rounded-[32px] p-7 sm:p-10 text-white relative overflow-hidden stagger-in">
-        <div class="absolute -right-14 -top-14 w-64 h-64 rounded-full bg-brand-600/25 blur-3xl pointer-events-none"></div>
-        <div class="absolute -left-10 -bottom-16 w-52 h-52 rounded-full bg-[#a3e635]/15 blur-3xl pointer-events-none"></div>
-        <div class="relative z-10 max-w-3xl space-y-3">
-          <span class="inline-block px-3 py-1 rounded-full bg-white/10 text-[#a3e635] text-xs font-bold">${escapeHtml(prof.periode || 'Masa Khidmat 2026–2028')}</span>
-          <h1 class="font-display text-3xl sm:text-4xl font-extrabold leading-tight">Tentang &amp; Struktur Organisasi PC IPNU IPPNU Tulungagung</h1>
-          <p class="text-xs sm:text-sm text-white/80 leading-relaxed">${escapeHtml(prof.about || '')}</p>
-          <div class="pt-1 text-xs font-bold text-[#a3e635]">"${escapeHtml(prof.tagline || '')}"</div>
+        <div class="floating-orb-deco absolute -right-14 -top-14 w-64 h-64 rounded-full bg-brand-600/25 blur-3xl pointer-events-none"></div>
+        <div class="floating-orb-deco-alt absolute -left-10 -bottom-16 w-52 h-52 rounded-full bg-[#a3e635]/15 blur-3xl pointer-events-none"></div>
+        <div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div class="max-w-2xl space-y-3">
+            <span class="inline-block px-3 py-1 rounded-full bg-white/10 text-[#a3e635] text-xs font-bold">${escapeHtml(prof.periode || 'Masa Khidmat 2026–2028')}</span>
+            <h1 class="font-display text-3xl sm:text-4xl font-extrabold leading-tight">Tentang &amp; Struktur Organisasi PC IPNU IPPNU Tulungagung</h1>
+            <p class="text-xs sm:text-sm text-white/80 leading-relaxed">${escapeHtml(prof.about || '')}</p>
+            <div class="pt-1 text-xs font-bold text-[#a3e635]">"${escapeHtml(prof.tagline || '')}"</div>
+          </div>
+          <!-- Objek Interaktif Orbit 9 Bintang & Pelajar NU -->
+          <div class="interactive-float-obj shrink-0 w-24 h-24 rounded-3xl bg-white/10 border border-white/15 flex items-center justify-center relative shadow-xl" title="Klik untuk interaksi">
+            <svg class="w-16 h-16 animate-spin-slow" viewBox="0 0 80 80" fill="none" aria-hidden="true">
+              <circle cx="40" cy="40" r="30" stroke="rgba(163,230,53,0.45)" stroke-width="1.5" stroke-dasharray="5 5"/>
+              <circle cx="40" cy="10" r="3.2" fill="#a3e635"/>
+              <circle cx="66" cy="25" r="2.6" fill="#ffffff"/>
+              <circle cx="66" cy="55" r="2.6" fill="#c4b5fd"/>
+              <circle cx="40" cy="70" r="3.2" fill="#a3e635"/>
+              <circle cx="14" cy="55" r="2.6" fill="#ffffff"/>
+              <circle cx="14" cy="25" r="2.6" fill="#c4b5fd"/>
+            </svg>
+            <span class="absolute font-display text-xs font-extrabold text-[#a3e635]">NU</span>
+          </div>
         </div>
       </div>
 

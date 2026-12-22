@@ -209,10 +209,16 @@ export function renderNupediaPage({ mountId, state, openItemId, onSave, showToas
     <div class="space-y-7 text-xs">
       <!-- Hero NUPEDIA -->
       <div class="navy-surface rounded-[32px] p-6 sm:p-10 text-white relative overflow-hidden">
-        <div class="absolute -right-12 -top-12 w-60 h-60 rounded-full bg-[#a3e635]/15 blur-3xl pointer-events-none"></div>
-        <div class="relative z-10 flex flex-col lg:flex-row lg:items-end justify-between gap-5">
+        <div class="floating-orb-deco absolute -right-12 -top-12 w-60 h-60 rounded-full bg-[#a3e635]/15 blur-3xl pointer-events-none"></div>
+        <div class="floating-orb-deco-alt absolute left-12 -bottom-16 w-48 h-48 rounded-full bg-brand-600/25 blur-3xl pointer-events-none"></div>
+        <div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
           <div class="max-w-2xl space-y-2.5">
-            <span class="inline-block px-3 py-1 rounded-full bg-white/10 text-[#a3e635] text-[11px] font-extrabold uppercase tracking-wider">Perpustakaan Digital Pelajar NU</span>
+            <div class="flex items-center gap-3">
+              <span class="inline-block px-3 py-1 rounded-full bg-white/10 text-[#a3e635] text-[11px] font-extrabold uppercase tracking-wider">Perpustakaan Digital Pelajar NU</span>
+              <span class="interactive-float-obj hidden sm:inline-flex w-10 h-10 rounded-2xl bg-white/10 border border-white/15 items-center justify-center" title="Pustaka Pelajar NU">
+                <svg class="w-5 h-5 rp-float-icon text-[#a3e635]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+              </span>
+            </div>
             <h1 class="font-display text-3xl sm:text-4xl font-extrabold leading-tight">NUPEDIA Tulungagung</h1>
             <p class="text-xs sm:text-sm text-white/80 leading-relaxed">Ensiklopedia &amp; rak bacaan ringkas seputar sejarah Nahdlatul Ulama, IPNU, IPPNU, Aswaja An-Nahdliyah, amaliyah, biografi tokoh, dan panduan keorganisasian.</p>
           </div>
