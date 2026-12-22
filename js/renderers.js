@@ -1,4 +1,4 @@
-import { DEFAULT_CERT_TEMPLATE, DEFAULT_IDCARD_TEMPLATE } from './demo-data.js?v=6.2.1';
+import { DEFAULT_CERT_TEMPLATE, DEFAULT_IDCARD_TEMPLATE } from './demo-data.js?v=6.3.0';
 
 export function escapeHtml(str) {
   return String(str ?? '')
@@ -20,53 +20,344 @@ export function formatNowTimeWib() {
   return `${d}, ${t} WIB`;
 }
 
-// Render KTA Digital Holografik Siap Cetak (bisa diakses PC, PAC, maupun Anggota)
+// Render KTA Digital Holografik Siap Cetak (rasio presisi kartu 1.58:1)
 export function renderKtaCardHtml(kader) {
   const org = String(kader.organisasi || (kader.gender === 'P' ? 'IPPNU' : 'IPNU')).toUpperCase();
   const isActive = (kader.status_anggota || 'aktif') !== 'non_aktif';
   const tingkatan = kader.tingkatan || 'Ranting';
   return `
-    <div class="kta-sheet holo-card relative w-full max-w-[460px] min-h-[256px] sm:aspect-[1.58/1] mx-auto rounded-[24px] p-4 sm:p-6 overflow-hidden border border-slate-200 select-none text-left">
-      <div class="absolute -bottom-10 -right-10 w-32 h-28 rounded-[24px] bg-brand-600 rotate-12 flex items-start justify-start p-4" aria-hidden="true">
-        <span class="text-[10px] font-extrabold text-white tracking-wider -rotate-12">${escapeHtml(org)} • TA</span>
+    <div class="kta-sheet holo-card relative w-full max-w-[480px] aspect-[1.58/1] mx-auto rounded-[22px] p-4 sm:p-5 overflow-hidden border border-slate-200/90 select-none text-left">
+      <div class="absolute -bottom-9 -right-9 w-28 h-24 rounded-[22px] bg-brand-600 rotate-12 flex items-start justify-start p-3.5 pointer-events-none" aria-hidden="true">
+        <span class="text-[9px] font-extrabold text-white tracking-wider -rotate-12">${escapeHtml(org)} • TA</span>
       </div>
-      <div class="relative h-full flex flex-col justify-between">
-        <div class="flex items-start justify-between gap-2">
-          <div>
-            <div class="text-[10px] font-extrabold uppercase tracking-widest text-brand-700">Kartu Tanda Anggota • ${escapeHtml(org)}</div>
-            <div class="font-display text-sm font-extrabold text-[#181b2c]">PC IPNU IPPNU TULUNGAGUNG</div>
+      <div class="relative h-full flex flex-col justify-between gap-1.5">
+        <div class="flex items-start justify-between gap-2 pb-1.5 border-b border-slate-200/70">
+          <div class="min-w-0">
+            <div class="text-[9px] sm:text-[10px] font-extrabold uppercase tracking-widest text-brand-700 truncate">Kartu Tanda Anggota • ${escapeHtml(org)}</div>
+            <div class="font-display text-xs sm:text-sm font-extrabold text-[#181b2c] truncate">PC IPNU IPPNU TULUNGAGUNG</div>
           </div>
-          <span class="px-2 py-0.5 rounded-full text-[9px] font-extrabold ${isActive ? 'bg-[#181b2c] text-[#a3e635]' : 'bg-rose-600 text-white'}">
+          <span class="px-2 py-0.5 rounded-full text-[8px] sm:text-[9px] font-extrabold shrink-0 ${isActive ? 'bg-[#181b2c] text-[#a3e635]' : 'bg-rose-600 text-white'}">
             ${isActive ? 'AKTIF • ' + escapeHtml(String(tingkatan).toUpperCase()) : 'NON-AKTIF'}
           </span>
         </div>
 
-        <div class="flex items-center justify-between gap-3 py-1">
-          <div class="flex items-center gap-3 min-w-0">
-            <div class="w-16 h-[84px] rounded-xl bg-white border-2 border-white shadow-sm overflow-hidden shrink-0 flex items-center justify-center text-[9px] font-bold text-slate-400">
-              ${kader.photo_url ? `<img src="${escapeHtml(kader.photo_url)}" alt="Foto ${escapeHtml(kader.full_name)}" class="w-full h-full object-cover" />` : 'FOTO 3x4'}
+        <div class="flex items-center justify-between gap-2.5 sm:gap-3 flex-1 min-h-0">
+          <div class="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+            <div class="w-14 h-[74px] sm:w-16 sm:h-[86px] rounded-xl bg-white border-2 border-white shadow-sm overflow-hidden shrink-0 flex items-center justify-center text-[8px] font-bold text-slate-400">
+              ${kader.photo_url ? `<img src="${escapeHtml(kader.photo_url)}" alt="Foto ${escapeHtml(kader.full_name)}" class="w-full h-full object-cover" />` : 'FOTO 3×4'}
             </div>
             <div class="min-w-0 space-y-0.5">
-              <div class="font-display text-base font-extrabold text-[#181b2c] uppercase truncate">${escapeHtml(kader.full_name || '-')}</div>
-              <div class="text-[11px] font-semibold text-slate-600 truncate">${escapeHtml(kader.pac_name || '-')}</div>
-              ${kader.pr_pk_name ? `<div class="text-[10px] text-slate-500 truncate">${escapeHtml(kader.pr_pk_name)}</div>` : ''}
-              <div class="inline-block px-2 py-0.5 rounded-full bg-white/85 border border-slate-200 text-[10px] font-bold text-brand-700 mt-0.5">Jenjang: ${escapeHtml(kader.jenjang_terakhir || 'Calon')}</div>
+              <div class="font-display text-sm sm:text-base font-extrabold text-[#181b2c] uppercase leading-tight truncate">${escapeHtml(kader.full_name || '-')}</div>
+              <div class="text-[10px] sm:text-[11px] font-semibold text-slate-600 truncate">${escapeHtml(kader.pac_name || '-')}</div>
+              ${kader.pr_pk_name ? `<div class="text-[9px] sm:text-[10px] text-slate-500 truncate">${escapeHtml(kader.pr_pk_name)}</div>` : ''}
+              <div class="inline-block px-2 py-0.5 rounded-full bg-white/90 border border-slate-200 text-[9px] sm:text-[10px] font-bold text-brand-700 mt-0.5">Jenjang: ${escapeHtml(kader.jenjang_terakhir || 'Calon')}</div>
             </div>
           </div>
-          <div class="w-16 h-16 p-1 rounded-xl bg-white border border-slate-200 shadow-xs shrink-0">
+          <div class="w-14 h-14 sm:w-16 sm:h-16 p-1 rounded-xl bg-white border border-slate-200 shadow-xs shrink-0">
             ${generateRealQrSvg(kader.nia || kader.full_name || 'KTA')}
           </div>
         </div>
 
-        <div class="flex items-end justify-between pr-20">
-          <div>
-            <div class="text-[9px] text-slate-400 uppercase font-semibold">Nomor Induk Anggota (NIA)</div>
-            <div class="font-mono text-xs sm:text-sm font-bold text-[#181b2c] tracking-wider">${escapeHtml(kader.nia || '-')}</div>
+        <div class="flex items-end justify-between pr-20 pt-1">
+          <div class="min-w-0">
+            <div class="text-[8px] sm:text-[9px] text-slate-400 uppercase font-semibold">Nomor Induk Anggota (NIA)</div>
+            <div class="font-mono text-[11px] sm:text-sm font-bold text-[#181b2c] tracking-wider truncate">${escapeHtml(kader.nia || '-')}</div>
           </div>
         </div>
       </div>
     </div>
   `;
+}
+
+// Download KTA Digital HD Proporsional 1280x810 px (Canvas Murni — 100% Presisi di HP & Laptop)
+export async function downloadKtaCanvas(kader, format = 'png', resolveImageFn = null) {
+  const W = 1280;
+  const H = 810; // Rasio standar kartu ISO/IEC 7810 ID-1 (1.58:1)
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+
+  const org = String(kader.organisasi || (kader.gender === 'P' ? 'IPPNU' : 'IPNU')).toUpperCase();
+  const isActive = (kader.status_anggota || 'aktif') !== 'non_aktif';
+  const tingkatan = String(kader.tingkatan || 'Ranting').toUpperCase();
+  const fullName = String(kader.full_name || 'ANGGOTA').toUpperCase();
+  const pacName = String(kader.pac_name || 'Kabupaten Tulungagung');
+  const prPkName = String(kader.pr_pk_name || '');
+  const jenjang = String(kader.jenjang_terakhir || 'Calon');
+  const niaText = String(kader.nia || '-');
+  const fontSans = "'Plus Jakarta Sans', 'Outfit', system-ui, -apple-system, 'Segoe UI', sans-serif";
+  const fontMono = "'JetBrains Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace";
+
+  const drawRoundRect = (x, y, w, h, r) => {
+    ctx.beginPath();
+    if (typeof ctx.roundRect === 'function') {
+      ctx.roundRect(x, y, w, h, r);
+    } else {
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    }
+  };
+
+  const fitEllipsis = (txt, maxW) => {
+    let out = String(txt || '');
+    if (ctx.measureText(out).width <= maxW) return out;
+    while (out.length > 3 && ctx.measureText(out + '…').width > maxW) {
+      out = out.slice(0, -1);
+    }
+    return out + '…';
+  };
+
+  // Latar putih untuk JPG agar sudut luar bersih
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, W, H);
+
+  // Clip seluruh kartu melengkung
+  ctx.save();
+  drawRoundRect(14, 14, W - 28, H - 28, 46);
+  ctx.clip();
+
+  // Gradient Holografik Lembut (serasi desain Master Kard)
+  const bgGrad = ctx.createLinearGradient(0, 0, W, H);
+  bgGrad.addColorStop(0, '#f8f9fe');
+  bgGrad.addColorStop(0.28, '#ebf4ff');
+  bgGrad.addColorStop(0.54, '#f7e9ff');
+  bgGrad.addColorStop(0.78, '#e3faf0');
+  bgGrad.addColorStop(1, '#ffffff');
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(14, 14, W - 28, H - 28);
+
+  // Ornamen lembut kanan atas
+  const rad1 = ctx.createRadialGradient(W - 140, 120, 20, W - 140, 120, 340);
+  rad1.addColorStop(0, 'rgba(163, 230, 53, 0.22)');
+  rad1.addColorStop(1, 'rgba(163, 230, 53, 0)');
+  ctx.fillStyle = rad1;
+  ctx.fillRect(0, 0, W, H);
+
+  // Aksen sudut kanan bawah (Kapsul Violet)
+  ctx.save();
+  ctx.translate(W - 120, H - 70);
+  ctx.rotate((12 * Math.PI) / 180);
+  drawRoundRect(-170, -110, 340, 260, 48);
+  ctx.fillStyle = '#6338f6';
+  ctx.fill();
+  ctx.rotate((-12 * Math.PI) / 180);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = `800 26px ${fontSans}`;
+  ctx.fillText(`${org} • TA`, -108, -12);
+  ctx.restore();
+
+  // Header
+  ctx.fillStyle = '#4f26d9';
+  ctx.font = `800 22px ${fontSans}`;
+  ctx.fillText(`KARTU TANDA ANGGOTA  •  ${org}`, 64, 92);
+
+  ctx.fillStyle = '#181b2c';
+  ctx.font = `800 36px ${fontSans}`;
+  ctx.fillText('PC IPNU IPPNU TULUNGAGUNG', 64, 140);
+
+  // Status Pill kanan atas
+  const statusLabel = isActive ? `AKTIF • ${tingkatan}` : 'NON-AKTIF';
+  ctx.font = `800 21px ${fontSans}`;
+  const stW = Math.min(340, ctx.measureText(statusLabel).width + 48);
+  const stX = W - 64 - stW;
+  drawRoundRect(stX, 66, stW, 54, 27);
+  ctx.fillStyle = isActive ? '#181b2c' : '#e11d48';
+  ctx.fill();
+  ctx.fillStyle = isActive ? '#a3e635' : '#ffffff';
+  ctx.textAlign = 'center';
+  ctx.fillText(fitEllipsis(statusLabel, stW - 28), stX + stW / 2, 101);
+  ctx.textAlign = 'left';
+
+  // Garis pemisah tipis
+  ctx.strokeStyle = 'rgba(24, 27, 44, 0.10)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(64, 174);
+  ctx.lineTo(W - 64, 174);
+  ctx.stroke();
+
+  // Foto Formal 3x4 (kiri)
+  const phX = 64, phY = 212, phW = 216, phH = 288;
+  ctx.save();
+  drawRoundRect(phX - 6, phY - 6, phW + 12, phH + 12, 30);
+  ctx.fillStyle = '#ffffff';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(24, 27, 44, 0.08)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  drawRoundRect(phX, phY, phW, phH, 24);
+  ctx.clip();
+  ctx.fillStyle = '#f1f5f9';
+  ctx.fillRect(phX, phY, phW, phH);
+
+  let photoLoaded = false;
+  if (kader.photo_url) {
+    let src = kader.photo_url;
+    if (typeof resolveImageFn === 'function' && src.includes('drive.google.com') && !src.startsWith('data:')) {
+      try {
+        const fetched = await resolveImageFn(src);
+        if (fetched) src = fetched;
+      } catch {}
+    }
+    try {
+      const img = await new Promise((resolve, reject) => {
+        const im = new Image();
+        im.crossOrigin = 'anonymous';
+        im.onload = () => resolve(im);
+        im.onerror = reject;
+        im.src = src;
+      });
+      // Center-crop cover math (100% proporsional, tidak gepeng)
+      const imgRatio = img.width / Math.max(1, img.height);
+      const boxRatio = phW / phH;
+      let sx = 0, sy = 0, sw = img.width, sh = img.height;
+      if (imgRatio > boxRatio) {
+        sw = img.height * boxRatio;
+        sx = (img.width - sw) / 2;
+      } else {
+        sh = img.width / boxRatio;
+        sy = (img.height - sh) / 2;
+      }
+      ctx.drawImage(img, sx, sy, sw, sh, phX, phY, phW, phH);
+      photoLoaded = true;
+    } catch {}
+  }
+  if (!photoLoaded) {
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = `700 24px ${fontSans}`;
+    ctx.textAlign = 'center';
+    ctx.fillText('FOTO 3×4', phX + phW / 2, phY + phH / 2 + 8);
+    ctx.textAlign = 'left';
+  }
+  ctx.restore();
+
+  // Kolom Teks Identitas Tengah (auto-fit agar nama panjang tidak meluap atau membesar)
+  const textX = 320;
+  const textMaxW = 610;
+  let nameSize = 44;
+  ctx.font = `800 ${nameSize}px ${fontSans}`;
+  while (nameSize > 28 && ctx.measureText(fullName).width > textMaxW) {
+    nameSize -= 2;
+    ctx.font = `800 ${nameSize}px ${fontSans}`;
+  }
+  ctx.fillStyle = '#181b2c';
+  ctx.fillText(fitEllipsis(fullName, textMaxW), textX, 274);
+
+  ctx.fillStyle = '#334155';
+  ctx.font = `700 28px ${fontSans}`;
+  ctx.fillText(fitEllipsis(pacName, textMaxW), textX, 326);
+
+  let nextY = 368;
+  if (prPkName) {
+    ctx.fillStyle = '#64748b';
+    ctx.font = `600 24px ${fontSans}`;
+    ctx.fillText(fitEllipsis(prPkName, textMaxW), textX, nextY);
+    nextY += 46;
+  } else {
+    nextY += 10;
+  }
+
+  // Pill Jenjang
+  const jenjangLbl = `Jenjang: ${jenjang}`;
+  ctx.font = `700 23px ${fontSans}`;
+  const jW = Math.min(textMaxW, ctx.measureText(jenjangLbl).width + 44);
+  drawRoundRect(textX, nextY - 2, jW, 48, 24);
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+  ctx.fill();
+  ctx.strokeStyle = '#cbd5e1';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.fillStyle = '#4f26d9';
+  ctx.fillText(fitEllipsis(jenjangLbl, jW - 28), textX + 22, nextY + 30);
+
+  // Kotak QR Code Asli (kanan) — digambar langsung modul per modul dari window.qrcode
+  const qrBox = 248;
+  const qrX = W - 64 - qrBox;
+  const qrY = 212;
+  drawRoundRect(qrX, qrY, qrBox, qrBox, 28);
+  ctx.fillStyle = '#ffffff';
+  ctx.fill();
+  ctx.strokeStyle = '#cbd5e1';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  const qrPayload = String(kader.nia || kader.full_name || 'KTA-NU-TA');
+  let qrDrawn = false;
+  if (typeof window !== 'undefined' && typeof window.qrcode === 'function') {
+    try {
+      const qr = window.qrcode(0, 'M');
+      qr.addData(qrPayload);
+      qr.make();
+      const count = qr.getModuleCount();
+      const pad = 20;
+      const cell = (qrBox - pad * 2) / count;
+      ctx.fillStyle = '#181b2c';
+      for (let r = 0; r < count; r++) {
+        for (let c = 0; c < count; c++) {
+          if (qr.isDark(r, c)) {
+            ctx.fillRect(
+              Math.floor(qrX + pad + c * cell),
+              Math.floor(qrY + pad + r * cell),
+              Math.ceil(cell),
+              Math.ceil(cell)
+            );
+          }
+        }
+      }
+      qrDrawn = true;
+    } catch {}
+  }
+  if (!qrDrawn) {
+    ctx.fillStyle = '#181b2c';
+    ctx.font = `700 20px ${fontMono}`;
+    ctx.textAlign = 'center';
+    ctx.fillText('QR VERIF', qrX + qrBox / 2, qrY + qrBox / 2);
+    ctx.textAlign = 'left';
+  }
+  ctx.fillStyle = '#64748b';
+  ctx.font = `700 18px ${fontSans}`;
+  ctx.textAlign = 'center';
+  ctx.fillText('Scan Verifikasi KTA', qrX + qrBox / 2, qrY + qrBox + 28);
+  ctx.textAlign = 'left';
+
+  // Footer NIA
+  ctx.fillStyle = '#64748b';
+  ctx.font = `700 20px ${fontSans}`;
+  ctx.fillText('NOMOR INDUK ANGGOTA (NIA)', 64, 622);
+
+  ctx.fillStyle = '#181b2c';
+  ctx.font = `700 42px ${fontMono}`;
+  ctx.fillText(fitEllipsis(niaText, 840), 64, 678);
+
+  ctx.fillStyle = '#64748b';
+  ctx.font = `600 19px ${fontSans}`;
+  ctx.fillText('Belajar • Berjuang • Bertaqwa  —  Kabupaten Tulungagung', 64, 738);
+
+  ctx.restore();
+
+  // Garis tepi kartu luar halus
+  drawRoundRect(14, 14, W - 28, H - 28, 46);
+  ctx.strokeStyle = '#cbd5e1';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  const isJpg = format === 'jpg' || format === 'jpeg';
+  const safeName = String(kader.full_name || 'kader').replace(/[^a-zA-Z0-9_-]/g, '_');
+  const a = document.createElement('a');
+  a.href = isJpg ? canvas.toDataURL('image/jpeg', 0.95) : canvas.toDataURL('image/png');
+  a.download = `KTA-${safeName}.${isJpg ? 'jpg' : 'png'}`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
 }
 
 export function formatSkPeriod(start, end) {
@@ -479,12 +770,29 @@ export function generateNextCertCode(numberingSettings, eventCode = 'EV', organi
   return { code, nextCounter: nextSeq };
 }
 
-// Render Sertifikat Visual dengan QR Asli (mendukung preset tema Canva, opsi cetak, & drag-drop)
+// Helper dimensi kertas (mm) untuk Sertifikat & ID Card — mendukung preset maupun ukuran manual
+export function getTemplateDimensions(tpl, kind = 'cert') {
+  const isId = kind === 'idcard';
+  const defW = isId ? (tpl?.orientation === 'landscape' ? 124 : 86) : 297;
+  const defH = isId ? (tpl?.orientation === 'landscape' ? 86 : 124) : 210;
+  const w = Math.max(30, Math.min(1000, Number(tpl?.width_mm) || defW));
+  const h = Math.max(30, Math.min(1000, Number(tpl?.height_mm) || defH));
+  return {
+    widthMm: w,
+    heightMm: h,
+    ratio: w / h,
+    isLandscape: w >= h,
+    label: `${w} × ${h} mm`
+  };
+}
+
+// Render Sertifikat Visual dengan QR Asli (mendukung ukuran kertas preset/manual, tema Canva, opsi cetak, & drag-drop)
 export function renderCertificateHtml(reg, rawTpl, fallbackEventTitle, opts = {}) {
   const tpl = rawTpl?.fields ? rawTpl : DEFAULT_CERT_TEMPLATE;
   const f = tpl.fields;
   const bg = tpl.bg_url;
   const theme = tpl.preset_theme || 'classic_nu';
+  const dim = getTemplateDimensions(tpl, 'cert');
   const showBg = opts.showBg !== false;
   const showQr = opts.showQr !== false && !f.qr?.hidden;
   const showCode = opts.showCode !== false && !f.nomor?.hidden;
@@ -511,8 +819,10 @@ export function renderCertificateHtml(reg, rawTpl, fallbackEventTitle, opts = {}
     return `<div class="absolute inset-0 bg-gradient-to-br from-emerald-50 via-white to-amber-50 p-4 pointer-events-none"><div class="w-full h-full border-4 border-double border-emerald-700 rounded-lg flex flex-col items-center pt-5"><div class="text-[11px] font-bold tracking-[0.2em] text-emerald-800 uppercase">PC IPNU &amp; IPPNU Kabupaten Tulungagung</div><div class="text-xl font-extrabold text-slate-900 mt-1">SERTIFIKAT PENGKADERAN</div></div></div>`;
   };
 
+  const maxWStyle = dim.isLandscape ? '100%' : '420px';
+
   return `
-    <div class="cert-sheet relative w-full aspect-[1.414/1] rounded-xl overflow-hidden border border-slate-300 bg-white shadow-sm select-none">
+    <div class="cert-sheet relative w-full mx-auto rounded-xl overflow-hidden border border-slate-300 bg-white shadow-sm select-none" data-paper-w="${dim.widthMm}" data-paper-h="${dim.heightMm}" style="aspect-ratio:${dim.widthMm} / ${dim.heightMm};max-width:${maxWStyle};">
       ${presetBg()}
       ${showCode ? `<div ${dragAttr('nomor')} class="absolute whitespace-nowrap text-center ${selCls('nomor')}" style="${posStyle(f.nomor)}">${escapeHtml(reg.certificate_code || 'SERT-PC/2026/0001')}</div>` : ''}
       ${!f.nama?.hidden ? `<div ${dragAttr('nama')} class="absolute whitespace-nowrap text-center ${selCls('nama')}" style="${posStyle(f.nama)}">${escapeHtml(reg.full_name || 'Nama Lengkap Peserta')}</div>` : ''}
@@ -525,19 +835,19 @@ export function renderCertificateHtml(reg, rawTpl, fallbackEventTitle, opts = {}
   `;
 }
 
-// Render ID Card Peserta Visual (mendukung preset tema Canva, opsi cetak, & drag-drop)
+// Render ID Card Peserta Visual (mendukung ukuran kertas preset/manual, tema Canva, opsi cetak, & drag-drop)
 export function renderIdCardHtml(reg, rawTpl, fallbackEventTitle, opts = {}) {
   const tpl = rawTpl?.fields ? rawTpl : DEFAULT_IDCARD_TEMPLATE;
   const f = tpl.fields;
   const bg = tpl.bg_url;
   const theme = tpl.preset_theme || 'classic_nu';
+  const dim = getTemplateDimensions(tpl, 'idcard');
   const showBg = opts.showBg !== false;
   const showQr = opts.showQr !== false && !f.qr?.hidden;
   const showCode = opts.showCode !== false && !f.tiket?.hidden;
   const sel = opts.selectedField || '';
 
-  const isLandscape = tpl.orientation === 'landscape';
-  const aspectCls = isLandscape ? 'aspect-[1.58/1] max-w-md' : 'aspect-[1/1.48] max-w-[270px]';
+  const maxWStyle = dim.isLandscape ? '440px' : (dim.ratio > 0.85 ? '340px' : '280px');
   const org = (reg.organisasi || 'IPNU').toUpperCase();
   const headerColor = theme === 'navy_gold'
     ? 'from-[#181b2c] to-[#312e81]'
@@ -562,7 +872,7 @@ export function renderIdCardHtml(reg, rawTpl, fallbackEventTitle, opts = {}) {
       `);
 
   return `
-    <div class="idcard-sheet relative w-full ${aspectCls} mx-auto rounded-2xl overflow-hidden border-2 border-slate-300 bg-white shadow-sm select-none">
+    <div class="idcard-sheet relative w-full mx-auto rounded-2xl overflow-hidden border-2 border-slate-300 bg-white shadow-sm select-none" data-paper-w="${dim.widthMm}" data-paper-h="${dim.heightMm}" style="aspect-ratio:${dim.widthMm} / ${dim.heightMm};max-width:${maxWStyle};">
       ${bgMarkup}
       ${!f.event?.hidden ? `<div ${dragAttr('event')} class="absolute w-[90%] text-center leading-tight truncate ${selCls('event')}" style="${posStyle(f.event)}">${escapeHtml(eventTitle)}</div>` : ''}
       ${!f.organisasi?.hidden ? `<div ${dragAttr('organisasi')} class="absolute whitespace-nowrap text-center px-2.5 py-0.5 rounded-full bg-emerald-50/90 border border-emerald-200 ${selCls('organisasi')}" style="${posStyle(f.organisasi)}">PESERTA ${escapeHtml(org)}</div>` : ''}

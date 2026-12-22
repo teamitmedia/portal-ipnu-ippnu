@@ -1,9 +1,40 @@
-export const APP_VERSION = '6.2.1';
-export const STATE_SCHEMA_VERSION = 7;
+export const APP_VERSION = '6.3.0';
+export const STATE_SCHEMA_VERSION = 8;
 
 function deepClone(obj) {
   return JSON.parse(JSON.stringify(obj));
 }
+
+export const QUIZ_CATEGORIES = [
+  'Sejarah NU',
+  'Aswaja',
+  'Ke-IPNU-an',
+  'Ke-IPPNU-an',
+  'Amaliyah',
+  'Keorganisasian',
+  'Dasar Makesta',
+  'Lakmud'
+];
+
+export const CERT_PAPER_PRESETS = [
+  { id: 'a4_landscape', label: 'A4 Landscape (297 × 210 mm)', width_mm: 297, height_mm: 210 },
+  { id: 'a4_portrait',  label: 'A4 Portrait (210 × 297 mm)',  width_mm: 210, height_mm: 297 },
+  { id: 'f4_landscape', label: 'F4 / Folio Landscape (330 × 215 mm)', width_mm: 330, height_mm: 215 },
+  { id: 'f4_portrait',  label: 'F4 / Folio Portrait (215 × 330 mm)',  width_mm: 215, height_mm: 330 },
+  { id: 'a5_landscape', label: 'A5 Landscape (210 × 148 mm)', width_mm: 210, height_mm: 148 },
+  { id: 'square',       label: 'Persegi / Feed (210 × 210 mm)', width_mm: 210, height_mm: 210 },
+  { id: 'custom',       label: 'Ukuran Manual (Atur mm sendiri)', width_mm: 297, height_mm: 210 }
+];
+
+export const IDCARD_PAPER_PRESETS = [
+  { id: 'b2_portrait',   label: 'B2 Panitia Vertikal (86 × 124 mm)',  width_mm: 86,  height_mm: 124 },
+  { id: 'b3_portrait',   label: 'B3 Besar Vertikal (95 × 126 mm)',    width_mm: 95,  height_mm: 126 },
+  { id: 'b4_portrait',   label: 'B4 Jumbo Vertikal (105 × 150 mm)',   width_mm: 105, height_mm: 150 },
+  { id: 'pvc_portrait',  label: 'PVC / KTP Vertikal (54 × 86 mm)',    width_mm: 54,  height_mm: 86 },
+  { id: 'pvc_landscape', label: 'PVC / KTP Horizontal (86 × 54 mm)',  width_mm: 86,  height_mm: 54 },
+  { id: 'b2_landscape',  label: 'B2 Horizontal (124 × 86 mm)',        width_mm: 124, height_mm: 86 },
+  { id: 'custom',        label: 'Ukuran Manual (Atur mm sendiri)',    width_mm: 86,  height_mm: 124 }
+];
 
 export const NUPEDIA_CATEGORIES = [
   'Sejarah NU',
@@ -40,6 +71,9 @@ export const THEME_PALETTES = {
 
 export const DEFAULT_CERT_TEMPLATE = {
   bg_url: '',
+  paper_preset: 'a4_landscape',
+  width_mm: 297,
+  height_mm: 210,
   fields: {
     nomor:   { x: 50, y: 27, size: 13, color: '#065f46', bold: true },
     nama:    { x: 50, y: 47, size: 28, color: '#0f172a', bold: true },
@@ -53,6 +87,9 @@ export const DEFAULT_CERT_TEMPLATE = {
 export const DEFAULT_IDCARD_TEMPLATE = {
   bg_url: '',
   orientation: 'portrait',
+  paper_preset: 'b2_portrait',
+  width_mm: 86,
+  height_mm: 124,
   fields: {
     event:      { x: 50, y: 14, size: 11, color: '#ffffff', bold: true },
     organisasi: { x: 50, y: 26, size: 12, color: '#065f46', bold: true },
@@ -628,21 +665,21 @@ export function createInitialState() {
     ],
     quiz_questions: [
       {
-        id: 1, paket: 'Sejarah NU & Aswaja',
+        id: 1, paket: 'Sejarah NU',
         question: 'Kapan Nahdlatul Ulama (NU) resmi didirikan di Surabaya?',
         options: ['31 Januari 1926 / 16 Rajab 1344 H', '24 Februari 1954 / 20 Jumadil Akhir 1373 H', '17 Agustus 1945 / 9 Ramadhan 1364 H', '2 Maret 1955 / 8 Rajab 1374 H'],
         answer: 0,
         explanation: 'NU didirikan pada 16 Rajab 1344 H bertepatan 31 Januari 1926 M di Kampung Kertopaten, Surabaya oleh para ulama pesantren dipimpin Hadratussyaikh KH. Hasyim Asy’ari.'
       },
       {
-        id: 2, paket: 'Dasar Makesta',
+        id: 2, paket: 'Ke-IPNU-an',
         question: 'Siapakah Ketua Umum pertama Ikatan Pelajar Nahdlatul Ulama (IPNU) saat berdiri tahun 1954 di Semarang?',
         options: ['KH. Abdul Wahab Chasbullah', 'Prof. Dr. KH. Moh. Tolchah Mansoer', 'KH. Idham Chalid', 'KH. Bisri Syansuri'],
         answer: 1,
         explanation: 'Prof. Dr. KH. Moh. Tolchah Mansoer terpilih sebagai Ketua Umum pertama Pimpinan Pusat IPNU saat Konferensi Besar LP Ma’arif NU di Semarang pada 24 Februari 1954.'
       },
       {
-        id: 3, paket: 'Dasar Makesta',
+        id: 3, paket: 'Ke-IPPNU-an',
         question: 'Kapan dan di mana Ikatan Pelajar Putri Nahdlatul Ulama (IPPNU) resmi didirikan?',
         options: ['24 Februari 1954 di Semarang', '2 Maret 1955 di Malang', '31 Januari 1926 di Surabaya', '22 Oktober 1945 di Jombang'],
         answer: 1,
@@ -656,14 +693,14 @@ export function createInitialState() {
         explanation: 'Trilogi kader IPNU IPPNU adalah Belajar, Berjuang, dan Bertaqwa — memadukan keilmuan, pengabdian sosial, dan ketakwaan.'
       },
       {
-        id: 5, paket: 'Sejarah NU & Aswaja',
+        id: 5, paket: 'Aswaja',
         question: 'Dalam bidang akidah, Ahlussunnah wal Jama’ah An-Nahdliyah mengikuti manhaj ulama siapa?',
         options: ['Imam Syafi’i & Imam Malik', 'Imam Abu Hasan Al-Asy’ari & Imam Abu Mansur Al-Maturidi', 'Imam Al-Ghazali & Imam Al-Junaid', 'Imam Hanafi & Imam Hanbali'],
         answer: 1,
         explanation: 'Aswaja NU mengikuti Imam Abu Hasan Al-Asy’ari & Imam Abu Mansur Al-Maturidi dalam Akidah, empat madzhab dalam Fikih, serta Imam Al-Junaid & Imam Al-Ghazali dalam Tasawuf.'
       },
       {
-        id: 6, paket: 'Sejarah NU & Aswaja',
+        id: 6, paket: 'Aswaja',
         question: 'Sikap moderat atau mengambil jalan tengah dalam prinsip kemasyarakatan NU disebut?',
         options: ['Tasamuh', 'Tawasuth', 'Tawazun', 'I’tidal'],
         answer: 1,
@@ -691,11 +728,109 @@ export function createInitialState() {
         explanation: 'CBP (Corp Brigade Pembangunan) untuk IPNU dan KPP (Korp Pelajar Putri) untuk IPPNU.'
       },
       {
-        id: 10, paket: 'Sejarah NU & Aswaja',
+        id: 10, paket: 'Sejarah NU',
         question: 'Syair kebangsaan "Ya Lal Wathon" yang biasa dinyanyikan pelajar NU diciptakan oleh...',
         options: ['KH. Hasyim Asy’ari', 'KH. Abdul Wahab Chasbullah', 'KH. Bisri Mustofa', 'KH. Abdurrahman Wahid'],
         answer: 1,
         explanation: 'Syair Ya Lal Wathon (Hubbul Wathon Minal Iman) digubah oleh KH. Abdul Wahab Chasbullah pada tahun 1916 untuk membangkitkan cinta tanah air.'
+      },
+      {
+        id: 11, paket: 'Sejarah NU',
+        question: 'Resolusi Jihad NU yang memicu semangat pertempuran 10 November di Surabaya dicetuskan pada tanggal...',
+        options: ['17 Agustus 1945', '22 Oktober 1945', '10 November 1945', '31 Januari 1926'],
+        answer: 1,
+        explanation: 'Resolusi Jihad dicetuskan oleh Hadratussyaikh KH. Hasyim Asy’ari pada 22 Oktober 1945 di Surabaya, yang kini diperingati sebagai Hari Santri Nasional.'
+      },
+      {
+        id: 12, paket: 'Sejarah NU',
+        question: 'Komite yang dibentuk para kiai sebelum NU berdiri untuk memperjuangkan kebebasan bermadzhab di Makkah adalah...',
+        options: ['Komite Nasional', 'Komite Hijaz', 'Komite Pesantren', 'Komite Ma’arif'],
+        answer: 1,
+        explanation: 'Komite Hijaz dibentuk pada 1926 atas gagasan KH. Abdul Wahab Chasbullah untuk mengirim utusan kepada Raja Ibnu Saud di Hijaz.'
+      },
+      {
+        id: 13, paket: 'Aswaja',
+        question: 'Dalam bidang tasawuf, Aswaja An-Nahdliyah merujuk pada dua imam besar yaitu...',
+        options: ['Imam Syafi’i & Imam Hanafi', 'Imam Al-Junaid Al-Baghdadi & Imam Al-Ghazali', 'Imam Bukhari & Imam Muslim', 'Imam Asy’ari & Imam Maturidi'],
+        answer: 1,
+        explanation: 'Imam Al-Junaid Al-Baghdadi dan Hujjatul Islam Imam Abu Hamid Al-Ghazali adalah rujukan utama tasawuf akhlaqi dalam tradisi NU.'
+      },
+      {
+        id: 14, paket: 'Aswaja',
+        question: 'Prinsip saling menghormati perbedaan pendapat, budaya, dan keyakinan dalam Aswaja NU disebut...',
+        options: ['Tasamuh', 'Tawasuth', 'Tawazun', 'Amar Ma’ruf'],
+        answer: 0,
+        explanation: 'Tasamuh berarti sikap toleran terhadap perbedaan dalam kehidupan beragama dan bermasyarakat.'
+      },
+      {
+        id: 15, paket: 'Aswaja',
+        question: 'Konsep persaudaraan sesama warga bangsa dalam gagasan KH. Achmad Siddiq disebut...',
+        options: ['Ukhuwah Islamiyah', 'Ukhuwah Wathaniyah', 'Ukhuwah Basyariyah', 'Ukhuwah Nahdliyah'],
+        answer: 1,
+        explanation: 'Trilogi Ukhuwah NU meliputi Ukhuwah Islamiyah (sesama muslim), Ukhuwah Wathaniyah (sesama anak bangsa), dan Ukhuwah Basyariyah (sesama umat manusia).'
+      },
+      {
+        id: 16, paket: 'Ke-IPNU-an',
+        question: 'Lambang IPNU berbentuk bulat dengan warna dasar hijau, memiliki bintang sembilan dan kitab serta pena. Berapa jumlah bulu pada pena di lambang IPNU?',
+        options: ['2 helai', '3 helai', '5 helai', '9 helai'],
+        answer: 0,
+        explanation: 'Di lambang IPNU terdapat dua bulu angsa bersilang yang melambangkan perpaduan ilmu agama dan ilmu pengetahuan umum.'
+      },
+      {
+        id: 17, paket: 'Ke-IPPNU-an',
+        question: 'Bentuk geometris dasar lambang IPPNU yang melambangkan iman, Islam, dan ihsan adalah...',
+        options: ['Lingkaran penuh', 'Segitiga sama sisi', 'Segi lima', 'Bintang delapan'],
+        answer: 1,
+        explanation: 'Lambang IPPNU berbentuk segitiga sama sisi yang mencerminkan keseimbangan Iman, Islam, dan Ihsan.'
+      },
+      {
+        id: 18, paket: 'Ke-IPPNU-an',
+        question: 'Siapakah tokoh pendiri sekaligus Ketua Umum pertama PP IPPNU tahun 1955?',
+        options: ['Nyai Hj. Sholichah Wahid Hasyim', 'Nyai Hj. Umroh Mahfudzoh', 'Nyai Hj. Machfudhoh Aly Ubaid', 'Nyai Hj. Sinta Nuriyah'],
+        answer: 1,
+        explanation: 'Hj. Umroh Mahfudzoh terpilih sebagai Ketua Umum pertama Pimpinan Pusat IPPNU saat Muktamar LP Ma’arif di Malang tahun 1955.'
+      },
+      {
+        id: 19, paket: 'Amaliyah',
+        question: 'Tradisi forum musyawarah ilmiah para santri dan pelajar NU untuk menjawab persoalan hukum kontemporer merujuk kitab kuning disebut...',
+        options: ['Manaqiban', 'Bahtsul Masail', 'Istighosah', 'Rutinan Diba’'],
+        answer: 1,
+        explanation: 'Bahtsul Masail adalah mekanisme pengambilan keputusan hukum (istinbath) secara kolektif dalam tradisi keilmuan Nahdlatul Ulama.'
+      },
+      {
+        id: 20, paket: 'Amaliyah',
+        question: 'Makna utama ziarah kubur dalam tradisi amaliyah warga Nahdliyin adalah...',
+        options: ['Meminta kekayaan kepada penghuni makam', 'Mengingat kematian, mendoakan ahli kubur, dan meneladani ulama', 'Tradisi wisata tahunan semata', 'Menggantikan ibadah wajib'],
+        answer: 1,
+        explanation: 'Ziarah kubur dianjurkan Rasulullah SAW untuk melembutkan hati, mengingat akhirat, dan mendoakan kaum mukminin yang telah wafat.'
+      },
+      {
+        id: 21, paket: 'Dasar Makesta',
+        question: 'Apa kepanjangan dari MAKESTA sebagai gerbang pengkaderan pertama IPNU IPPNU?',
+        options: ['Masa Kesetiaan Anggota', 'Masa Kepemimpinan Santri Tulungagung', 'Majelis Kaderisasi Tingkat Awal', 'Masa Kemandirian Pelajar'],
+        answer: 0,
+        explanation: 'MAKESTA (Masa Kesetiaan Anggota) adalah pelatihan kaderisasi formal tingkat pertama untuk mengesahkan seseorang menjadi anggota IPNU atau IPPNU.'
+      },
+      {
+        id: 22, paket: 'Keorganisasian',
+        question: 'Berapa lama masa khidmat kepengurusan Pimpinan Cabang (PC) dan Pimpinan Anak Cabang (PAC) IPNU IPPNU?',
+        options: ['1 tahun', '2 tahun', '3 tahun', '5 tahun'],
+        answer: 1,
+        explanation: 'Sesuai PD/PRT IPNU IPPNU, masa khidmat PC dan PAC berlangsung selama 2 tahun (sedangkan PW 3 tahun dan PP 3 tahun).'
+      },
+      {
+        id: 23, paket: 'Lakmud',
+        question: 'Forum permusyawaratan tertinggi di tingkat Pimpinan Cabang (PC) untuk mengevaluasi LPJ dan memilih ketua baru disebut...',
+        options: ['Rapat Anggota', 'Konferensi Anak Cabang (Konferancab)', 'Konferensi Cabang (Konfercab)', 'Kongres'],
+        answer: 2,
+        explanation: 'Konferensi Cabang (Konfercab) adalah forum permusyawaratan tertinggi di tingkat kabupaten/kota (PC).'
+      },
+      {
+        id: 24, paket: 'Lakmud',
+        question: 'Pelatihan kaderisasi non-formal IPNU IPPNU khusus untuk mencetak pelatih / instruktur kaderisasi disebut...',
+        options: ['DIKLATAMA', 'LATIN & LATPEL', 'MAKESTA', 'RAKERANCAB'],
+        answer: 1,
+        explanation: 'LATIN (Latihan Instruktur) untuk IPNU dan LATPEL (Latihan Pelatih) untuk IPPNU adalah jenjang pencetakan fasilitator kaderisasi.'
       }
     ],
     quiz_scores: [
@@ -805,6 +940,7 @@ export function migrateAndMergeState(saved) {
     admin_wa: '',
     pc_note: '',
     allow_public: false,
+    require_ext_photo: false,
     require_rekom: false,
     require_prev_cert: false,
     ...e

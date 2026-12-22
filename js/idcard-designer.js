@@ -1,5 +1,5 @@
-import { DEFAULT_IDCARD_TEMPLATE } from './demo-data.js?v=6.2.1';
-import { compressImageToDataUrl, renderIdCardHtml, escapeHtml } from './renderers.js?v=6.2.1';
+import { DEFAULT_IDCARD_TEMPLATE, IDCARD_PAPER_PRESETS } from './demo-data.js?v=6.3.0';
+import { compressImageToDataUrl, renderIdCardHtml, getTemplateDimensions, escapeHtml } from './renderers.js?v=6.3.0';
 
 const cloneObj = (o) => JSON.parse(JSON.stringify(o));
 
@@ -11,9 +11,11 @@ export function renderIdCardDesigner({ mountId, state, targetEventId = null, isL
 
   const targetEvent = targetEventId ? state.events.find(e => e.id === targetEventId) : null;
   const tpl = cloneObj((targetEvent?.idcard_template) || state.settings.idcard_template || DEFAULT_IDCARD_TEMPLATE);
+  if (!tpl.width_mm) tpl.width_mm = tpl.orientation === 'landscape' ? 124 : 86;
+  if (!tpl.height_mm) tpl.height_mm = tpl.orientation === 'landscape' ? 86 : 124;
+  if (!tpl.paper_preset) tpl.paper_preset = tpl.orientation === 'landscape' ? 'b2_landscape' : 'b2_portrait';
   let activeField = 'qr';
   let previewOrg = 'IPNU';
-  let showCenterGuide = false;
 
   const fieldLabels = {
     qr: 'QR Presensi',
@@ -109,6 +111,8 @@ export function renderIdCardDesigner({ mountId, state, targetEventId = null, isL
     const cfg = tpl.fields[activeField] || tpl.fields.nama;
     const isQr = activeField === 'qr';
     const curTheme = tpl.preset_theme || 'classic_nu';
+    const dim = getTemplateDimensions(tpl, 'idcard');
+    const curPreset = tpl.paper_preset || 'b2_portrait';
 
     mount.innerHTML = `
       <div class="porcelain-card rounded-[28px] overflow-hidden border border-slate-200/90 text-xs">
@@ -145,25 +149,35 @@ export function renderIdCardDesigner({ mountId, state, targetEventId = null, isL
         <div class="grid grid-cols-1 lg:grid-cols-12">
           <!-- Left Sidebar -->
           <div class="lg:col-span-4 border-b lg:border-b-0 lg:border-r border-slate-200 bg-slate-50/70 p-4 space-y-4">
-            <div class="grid grid-cols-2 gap-2">
-              <div>
-                <label class="block font-bold text-[#181b2c] mb-1">Orientasi</label>
-                <select data-idc-orient class="w-full px-2.5 py-2 rounded-xl border border-slate-200 bg-white font-semibold">
-                  <option value="portrait" ${tpl.orientation !== 'landscape' ? 'selected' : ''}>Vertikal (Lanyard)</option>
-                  <option value="landscape" ${tpl.orientation === 'landscape' ? 'selected' : ''}>Horizontal (Kartu)</option>
-                </select>
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-[#181b2c]">1. Ukuran Kertas ID Card</span>
+                <span data-idc-dim-pill class="font-mono text-[10px] font-bold text-brand-700 bg-brand-50 px-2 py-0.5 rounded-full">${dim.label}</span>
               </div>
-              <div>
-                <label class="block font-bold text-[#181b2c] mb-1">Contoh</label>
-                <select data-idc-org class="w-full px-2.5 py-2 rounded-xl border border-slate-200 bg-white font-semibold">
-                  <option value="IPNU" ${previewOrg === 'IPNU' ? 'selected' : ''}>IPNU</option>
-                  <option value="IPPNU" ${previewOrg === 'IPPNU' ? 'selected' : ''}>IPPNU</option>
-                </select>
+              <select data-idc-paper class="w-full px-2.5 py-2 rounded-xl border border-slate-200 bg-white font-semibold">
+                ${IDCARD_PAPER_PRESETS.map((p) => `<option value="${p.id}" ${curPreset === p.id ? 'selected' : ''}>${escapeHtml(p.label)}</option>`).join('')}
+              </select>
+              <div class="grid grid-cols-3 gap-2">
+                <div>
+                  <label class="block text-[10px] font-bold text-slate-500 mb-0.5">Lebar (mm)</label>
+                  <input type="number" min="35" max="400" step="1" value="${dim.widthMm}" data-idc-mm="w" class="w-full px-2 py-1.5 rounded-xl border border-slate-200 bg-white font-mono font-bold text-[#181b2c]" />
+                </div>
+                <div>
+                  <label class="block text-[10px] font-bold text-slate-500 mb-0.5">Tinggi (mm)</label>
+                  <input type="number" min="35" max="400" step="1" value="${dim.heightMm}" data-idc-mm="h" class="w-full px-2 py-1.5 rounded-xl border border-slate-200 bg-white font-mono font-bold text-[#181b2c]" />
+                </div>
+                <div>
+                  <label class="block text-[10px] font-bold text-slate-500 mb-0.5">Contoh</label>
+                  <select data-idc-org class="w-full px-2 py-1.5 rounded-xl border border-slate-200 bg-white font-semibold">
+                    <option value="IPNU" ${previewOrg === 'IPNU' ? 'selected' : ''}>IPNU</option>
+                    <option value="IPPNU" ${previewOrg === 'IPPNU' ? 'selected' : ''}>IPPNU</option>
+                  </select>
+                </div>
               </div>
             </div>
 
-            <div class="space-y-2 pt-1 border-t border-slate-200">
-              <div class="font-bold text-[#181b2c]">1. Latar &amp; Tema Instan</div>
+            <div class="space-y-2 pt-2 border-t border-slate-200">
+              <div class="font-bold text-[#181b2c]">2. Latar &amp; Tema Instan</div>
               <div class="grid grid-cols-3 gap-1.5">
                 ${[
                   ['classic_nu', 'Hijau NU', 'linear-gradient(135deg,#065f46,#10b981)'],
@@ -187,7 +201,7 @@ export function renderIdCardDesigner({ mountId, state, targetEventId = null, isL
 
             <div class="space-y-1.5 pt-2 border-t border-slate-200">
               <div class="flex items-center justify-between">
-                <span class="font-bold text-[#181b2c]">2. Lapisan Elemen</span>
+                <span class="font-bold text-[#181b2c]">3. Lapisan Elemen</span>
                 <button type="button" data-idc-reset class="text-[10px] font-bold text-slate-500 hover:text-rose-600 cursor-pointer">Reset Posisi</button>
               </div>
               <div class="grid grid-cols-2 gap-1.5">
@@ -204,9 +218,10 @@ export function renderIdCardDesigner({ mountId, state, targetEventId = null, isL
           </div>
 
           <!-- Center Interactive Stage -->
-          <div class="lg:col-span-8 p-5 sm:p-8 bg-[#eef1f8] flex flex-col items-center justify-center" style="background-image:radial-gradient(rgba(24,27,44,0.08) 1px,transparent 1px);background-size:16px 16px;">
+          <div class="lg:col-span-8 p-5 sm:p-8 bg-[#eef1f8] flex flex-col items-center justify-center space-y-2.5" style="background-image:radial-gradient(rgba(24,27,44,0.08) 1px,transparent 1px);background-size:16px 16px;">
+            <span data-idc-stage-dim class="px-3 py-1 rounded-full bg-white border border-slate-200 font-mono text-[11px] font-bold text-[#181b2c] shadow-2xs">${dim.label} (${dim.isLandscape ? 'Horizontal' : 'Vertikal'})</span>
             <div data-idc-canvas class="w-full"></div>
-            <div class="text-[11px] text-slate-500 mt-3 text-center">Klik &amp; <strong>seret (drag)</strong> elemen langsung pada kartu untuk mengatur posisi secara bebas.</div>
+            <div class="text-[11px] text-slate-500 text-center">Klik &amp; <strong>seret (drag)</strong> elemen langsung pada kartu untuk mengatur posisi secara bebas.</div>
           </div>
         </div>
       </div>
@@ -214,7 +229,32 @@ export function renderIdCardDesigner({ mountId, state, targetEventId = null, isL
 
     renderStage();
 
-    mount.querySelector('[data-idc-orient]').addEventListener('change', (e) => { tpl.orientation = e.target.value; draw(); });
+    mount.querySelector('[data-idc-paper]')?.addEventListener('change', (e) => {
+      const pid = e.target.value;
+      tpl.paper_preset = pid;
+      const found = IDCARD_PAPER_PRESETS.find((p) => p.id === pid);
+      if (found && pid !== 'custom') {
+        tpl.width_mm = found.width_mm;
+        tpl.height_mm = found.height_mm;
+        tpl.orientation = found.width_mm >= found.height_mm ? 'landscape' : 'portrait';
+      }
+      draw();
+    });
+    mount.querySelectorAll('[data-idc-mm]').forEach((inp) => inp.addEventListener('input', () => {
+      const val = Math.max(35, Math.min(400, Number(inp.value) || 86));
+      if (inp.dataset.idcMm === 'w') tpl.width_mm = val;
+      else tpl.height_mm = val;
+      tpl.orientation = tpl.width_mm >= tpl.height_mm ? 'landscape' : 'portrait';
+      tpl.paper_preset = 'custom';
+      const selEl = mount.querySelector('[data-idc-paper]');
+      if (selEl) selEl.value = 'custom';
+      const d = getTemplateDimensions(tpl, 'idcard');
+      const pill = mount.querySelector('[data-idc-dim-pill]');
+      const stageDim = mount.querySelector('[data-idc-stage-dim]');
+      if (pill) pill.textContent = d.label;
+      if (stageDim) stageDim.textContent = `${d.label} (${d.isLandscape ? 'Horizontal' : 'Vertikal'})`;
+      renderStage();
+    }));
     mount.querySelector('[data-idc-org]').addEventListener('change', (e) => { previewOrg = e.target.value; draw(); });
     mount.querySelector('[data-idc-upload]').addEventListener('change', async (e) => {
       const file = e.target.files?.[0];

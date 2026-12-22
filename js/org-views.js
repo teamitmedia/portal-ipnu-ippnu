@@ -1,4 +1,4 @@
-import { escapeHtml, renderOrgBadge, compressImageToDataUrl } from './renderers.js?v=6.2.1';
+import { escapeHtml, renderOrgBadge, compressImageToDataUrl } from './renderers.js?v=6.3.0';
 
 function renderOrgAvatar(name, photoUrl, dark = false, sizeCls = 'w-14 h-14 text-sm') {
   if (photoUrl) {

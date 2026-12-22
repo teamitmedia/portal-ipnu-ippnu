@@ -1,4 +1,4 @@
-import { escapeHtml, renderRichArticle, compressImageToDataUrl, renderOrgBadge } from './renderers.js?v=6.2.1';
+import { escapeHtml, renderRichArticle, compressImageToDataUrl, renderOrgBadge } from './renderers.js?v=6.3.0';
 
 export function renderNewsStudio({ mountId, role, currentUserId, currentUserName, state, isLiveMode, supabase, onDataChange, showToast, openNewsPage }) {
   const mount = document.getElementById(mountId);

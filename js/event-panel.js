@@ -1,9 +1,9 @@
-import { DEFAULT_ATTENDANCE_SESSIONS, EVENT_CATEGORIES } from './demo-data.js?v=6.2.1';
+import { DEFAULT_ATTENDANCE_SESSIONS, EVENT_CATEGORIES } from './demo-data.js?v=6.3.0';
 import {
   escapeHtml, formatRp, renderOrgBadge, generateRealQrSvg, generateNextCertCode, compressImageToDataUrl, normalizeWaPhone
-} from './renderers.js?v=6.2.1';
-import { renderCertDesigner } from './cert-designer.js?v=6.2.1';
-import { renderIdCardDesigner } from './idcard-designer.js?v=6.2.1';
+} from './renderers.js?v=6.3.0';
+import { renderCertDesigner } from './cert-designer.js?v=6.3.0';
+import { renderIdCardDesigner } from './idcard-designer.js?v=6.3.0';
 
 let activeEvSubTab = 'official_participants';
 let selectedEventIdForPanel = null;
@@ -511,6 +511,10 @@ export function renderEventPanel({
               <span>Buka untuk Umum / Luar Anggota IPNU IPPNU Tulungagung</span>
             </label>
             <label class="flex items-center gap-2 text-slate-700 cursor-pointer">
+              <input type="checkbox" name="require_ext_photo" ${ev.require_ext_photo ? 'checked' : ''} />
+              <span>Wajibkan Upload Foto Peserta bagi pendaftar Umum (jika tidak dicentang tetap opsional)</span>
+            </label>
+            <label class="flex items-center gap-2 text-slate-700 cursor-pointer">
               <input type="checkbox" name="require_rekom" ${ev.require_rekom ? 'checked' : ''} />
               <span>Wajibkan lampiran Surat Rekomendasi / Mandat (Link atau Foto)</span>
             </label>
@@ -531,23 +535,46 @@ export function renderEventPanel({
         </form>
 
         <div class="bg-white border border-slate-200 rounded-2xl p-4 space-y-3 h-fit">
-          <h3 class="text-sm font-bold">Pertanyaan Tambahan Form Pendaftaran Event Ini</h3>
-          <div class="space-y-2">
-            ${(ev.event_custom_fields || []).map((f, idx) => `
-              <div class="p-2.5 rounded-xl border border-slate-200 flex items-center justify-between gap-2">
-                <div><strong>${escapeHtml(f.label)}</strong> <span class="text-slate-400">(${escapeHtml(f.type)})</span></div>
-                <button type="button" data-del-evfield="${idx}" class="px-2 py-1 rounded bg-rose-50 text-rose-700 font-semibold">Hapus</button>
-              </div>
-            `).join('') || '<div class="text-slate-400">Belum ada pertanyaan khusus tambahan.</div>'}
+          <div>
+            <h3 class="text-sm font-bold text-[#181b2c]">Syarat Lampiran Berkas &amp; Form Tambahan Event Ini</h3>
+            <p class="text-[11px] text-slate-500 mt-0.5">Tambahkan kolom upload berkas (mis: KTP/Kartu Pelajar, Surat Izin Orang Tua, Bukti Follow IG) atau pertanyaan khusus lainnya untuk form pendaftaran.</p>
           </div>
-          <form data-add-evfield-form class="flex flex-wrap gap-2 pt-2 border-t border-slate-200">
-            <input type="text" name="label" required placeholder="Label Pertanyaan Baru" class="flex-1 px-3 py-2 rounded-xl border border-slate-200" />
-            <select name="type" class="px-2.5 py-2 rounded-xl border border-slate-200">
-              <option value="text">Teks / Link</option>
-              <option value="select">Pilihan (Koma)</option>
-            </select>
-            <input type="text" name="options" placeholder="Opsi jika pilihan" class="w-32 px-3 py-2 rounded-xl border border-slate-200" />
-            <button type="submit" class="px-3 py-2 rounded-xl bg-brand-600 text-white font-semibold">+ Tambah</button>
+          <div class="space-y-2">
+            ${(ev.event_custom_fields || []).map((f, idx) => {
+              const typeBadge = f.type === 'file'
+                ? '<span class="px-2 py-0.5 rounded-full bg-brand-50 text-brand-700 text-[10px] font-bold">Berkas / Foto</span>'
+                : (f.type === 'select'
+                  ? '<span class="px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 text-[10px] font-bold">Pilihan</span>'
+                  : '<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold">Teks / Link</span>');
+              return `
+                <div class="p-2.5 rounded-xl border border-slate-200 flex items-center justify-between gap-2">
+                  <div class="min-w-0 flex flex-wrap items-center gap-1.5">
+                    <strong class="text-[#181b2c]">${escapeHtml(f.label)}</strong>
+                    ${typeBadge}
+                    ${f.required ? '<span class="px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 text-[9px] font-extrabold">WAJIB</span>' : '<span class="text-[10px] text-slate-400">Opsional</span>'}
+                  </div>
+                  <button type="button" data-del-evfield="${idx}" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 font-semibold shrink-0 cursor-pointer">Hapus</button>
+                </div>
+              `;
+            }).join('') || '<div class="text-slate-400 py-2">Belum ada syarat berkas / pertanyaan tambahan.</div>'}
+          </div>
+          <form data-add-evfield-form class="space-y-2 pt-2.5 border-t border-slate-200">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <input type="text" name="label" required placeholder="Nama Berkas / Pertanyaan (mis: Foto Kartu Pelajar)" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50" />
+              <select name="type" class="px-2.5 py-2 rounded-xl border border-slate-200 bg-slate-50 font-semibold">
+                <option value="file">Upload Berkas / Foto (+ Link Drive)</option>
+                <option value="text">Isian Teks / Link</option>
+                <option value="select">Pilihan Dropdown (pisah koma)</option>
+              </select>
+            </div>
+            <input type="text" name="options" placeholder="Khusus Pilihan: isi opsi dipisah koma (mis: S, M, L, XL)" class="hidden w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50" />
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <label class="inline-flex items-center gap-1.5 text-slate-700 font-semibold cursor-pointer">
+                <input type="checkbox" name="required" checked class="accent-brand-600" />
+                <span>Wajib diisi / dilampirkan peserta</span>
+              </label>
+              <button type="submit" class="px-4 py-2 rounded-full bg-brand-600 hover:bg-brand-700 text-white font-bold cursor-pointer">+ Tambah ke Form</button>
+            </div>
           </form>
         </div>
       </div>
@@ -638,9 +665,20 @@ export function renderEventPanel({
     if (!qTbody) return;
     const base = qModeSel.value === 'all' ? allRegs : queueRegs;
     const rows = base.filter(r => qOrgSel.value === 'all' || (r.organisasi || 'IPNU') === qOrgSel.value);
-    qTbody.innerHTML = rows.map(r => `
+    qTbody.innerHTML = rows.map(r => {
+      const extraCount = Object.keys(r.custom_files || {}).length + (r.rekom_url ? 1 : 0) + (r.prev_cert_url ? 1 : 0) + (r.photo_url ? 1 : 0);
+      return `
       <tr class="border-b border-slate-100">
-        <td class="py-2.5 pr-3 font-bold">${escapeHtml(r.full_name)} ${r.is_external ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[9px] font-extrabold">UMUM</span>' : ''}<div class="text-slate-400 font-normal">${escapeHtml(r.phone_wa)}</div>${(r.rekom_url || r.prev_cert_url) ? `<div class="flex flex-wrap gap-1 pt-0.5">${r.rekom_url ? `<a href="${escapeHtml(r.rekom_url)}" target="_blank" rel="noopener" class="px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 text-[9px] font-bold underline">Rekom &nearr;</a>` : ''}${r.prev_cert_url ? `<a href="${escapeHtml(r.prev_cert_url)}" target="_blank" rel="noopener" class="px-1.5 py-0.5 rounded bg-violet-50 text-violet-700 text-[9px] font-bold underline">Sertif Lama &nearr;</a>` : ''}</div>` : ''}</td>
+        <td class="py-2.5 pr-3 font-bold">
+          <div class="flex items-center gap-2">
+            ${r.photo_url ? `<img src="${escapeHtml(r.photo_url)}" alt="Foto" class="w-8 h-10 rounded-lg object-cover border border-slate-200 shrink-0" />` : ''}
+            <div class="min-w-0">
+              <div>${escapeHtml(r.full_name)} ${r.is_external ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[9px] font-extrabold">UMUM</span>' : ''}</div>
+              <div class="text-slate-400 font-normal">${escapeHtml(r.phone_wa)}</div>
+              ${extraCount > 0 ? `<button type="button" onclick="viewParticipantDetailModal(${r.id})" class="mt-0.5 px-2 py-0.5 rounded bg-brand-50 text-brand-700 text-[10px] font-bold underline cursor-pointer">Lihat Foto &amp; Berkas (${extraCount})</button>` : ''}
+            </div>
+          </div>
+        </td>
         <td class="py-2.5 pr-3">${renderOrgBadge(r.organisasi)} <span class="ml-1">${escapeHtml(r.pac_name)}</span></td>
         <td class="py-2.5 pr-3">${escapeHtml(r.payment_method)} • <strong>${formatRp(r.gross_amount)}</strong></td>
         <td class="py-2.5 pr-3"><span class="px-2 py-0.5 rounded font-semibold ${r.payment_status === 'paid' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}">${escapeHtml(r.payment_status)}</span>${r.payment_proof_url ? ` <button type="button" onclick="viewPaymentProofModal(${r.id})" class="ml-1 px-2 py-0.5 rounded bg-sky-50 text-sky-700 font-bold underline cursor-pointer">Lihat Bukti</button>` : ''}</td>
@@ -652,7 +690,8 @@ export function renderEventPanel({
           <button type="button" data-del-reg="${r.id}" class="px-2 py-1 rounded-lg bg-rose-50 text-rose-700 font-semibold cursor-pointer">Hapus</button>
         </td>
       </tr>
-    `).join('') || '<tr><td colspan="6" class="py-6 text-center text-slate-400">Tidak ada pendaftar dalam antrean validasi pembayaran.</td></tr>';
+    `;
+    }).join('') || '<tr><td colspan="6" class="py-6 text-center text-slate-400">Tidak ada pendaftar dalam antrean validasi pembayaran.</td></tr>';
 
     qTbody.querySelectorAll('[data-confirm-tx]').forEach(b => b.addEventListener('click', async () => {
       const id = Number(b.dataset.confirmTx);
@@ -726,9 +765,14 @@ export function renderEventPanel({
             <div class="w-12 h-12 p-1 rounded-lg border border-slate-200 bg-white">${generateRealQrSvg(r.ticket_qr_code)}</div>
           </td>
           <td class="py-2 pr-3">
-            <div class="font-bold text-slate-900">${escapeHtml(r.full_name)} ${r.is_external ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[9px] font-extrabold">UMUM</span>' : ''}</div>
-            <div class="font-mono text-brand-700 font-semibold">${escapeHtml(r.ticket_qr_code)} <span class="text-slate-400 font-sans">• Hadir ${sessCount}/${ev.attendance_session_list.length} sesi</span></div>
-            ${(r.rekom_url || r.prev_cert_url) ? `<div class="flex flex-wrap gap-1 pt-0.5">${r.rekom_url ? `<a href="${escapeHtml(r.rekom_url)}" target="_blank" rel="noopener" class="px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 text-[9px] font-bold underline">Rekom &nearr;</a>` : ''}${r.prev_cert_url ? `<a href="${escapeHtml(r.prev_cert_url)}" target="_blank" rel="noopener" class="px-1.5 py-0.5 rounded bg-violet-50 text-violet-700 text-[9px] font-bold underline">Sertif Lama &nearr;</a>` : ''}</div>` : ''}
+            <div class="flex items-center gap-2">
+              ${r.photo_url ? `<img src="${escapeHtml(r.photo_url)}" alt="Foto" class="w-9 h-11 rounded-lg object-cover border border-slate-200 shrink-0" />` : ''}
+              <div class="min-w-0">
+                <div class="font-bold text-slate-900">${escapeHtml(r.full_name)} ${r.is_external ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[9px] font-extrabold">UMUM</span>' : ''}</div>
+                <div class="font-mono text-brand-700 font-semibold">${escapeHtml(r.ticket_qr_code)} <span class="text-slate-400 font-sans">• Hadir ${sessCount}/${ev.attendance_session_list.length} sesi</span></div>
+                ${(r.photo_url || r.rekom_url || r.prev_cert_url || Object.keys(r.custom_files || {}).length || Object.keys(r.extra_answers || {}).length) ? `<button type="button" onclick="viewParticipantDetailModal(${r.id})" class="mt-0.5 px-2 py-0.5 rounded bg-brand-50 text-brand-700 text-[10px] font-bold underline cursor-pointer">Detail &amp; Berkas</button>` : ''}
+              </div>
+            </div>
           </td>
           <td class="py-2 pr-3">
             <div>${renderOrgBadge(r.organisasi)}</div>
@@ -1051,6 +1095,7 @@ export function renderEventPanel({
         wa_group_url: cfgForm.elements.wa_group_url.value.trim(),
         is_open: cfgForm.elements.is_open.checked,
         allow_public: Boolean(cfgForm.elements.allow_public?.checked),
+        require_ext_photo: Boolean(cfgForm.elements.require_ext_photo?.checked),
         require_rekom: Boolean(cfgForm.elements.require_rekom?.checked),
         require_prev_cert: Boolean(cfgForm.elements.require_prev_cert?.checked)
       };
@@ -1068,21 +1113,32 @@ export function renderEventPanel({
   }
 
   const addEvFieldForm = mount.querySelector('[data-add-evfield-form]');
-  addEvFieldForm?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const label = addEvFieldForm.elements.label.value.trim();
-    const type = addEvFieldForm.elements.type.value;
-    const opts = addEvFieldForm.elements.options.value.trim();
-    const next = [...(ev.event_custom_fields || []), {
-      key: label.toLowerCase().replace(/[^a-z0-9]+/g, '_'), label, type,
-      options: type === 'select' ? opts.split(',').map(s => s.trim()).filter(Boolean) : undefined
-    }];
-    ev.event_custom_fields = next;
-    if (isLiveMode) await supabase.from('events').update({ event_custom_fields: next }).eq('id', ev.id);
-    if (persistLocalState) persistLocalState();
-    redraw();
-    showToast('Pertanyaan pendaftaran ditambahkan!');
-  });
+  if (addEvFieldForm) {
+    const fTypeSel = addEvFieldForm.elements.type;
+    const fOptInp = addEvFieldForm.elements.options;
+    fTypeSel?.addEventListener('change', () => {
+      fOptInp?.classList.toggle('hidden', fTypeSel.value !== 'select');
+    });
+    addEvFieldForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const label = addEvFieldForm.elements.label.value.trim();
+      const type = addEvFieldForm.elements.type.value;
+      const opts = (addEvFieldForm.elements.options?.value || '').trim();
+      const required = Boolean(addEvFieldForm.elements.required?.checked);
+      const next = [...(ev.event_custom_fields || []), {
+        key: label.toLowerCase().replace(/[^a-z0-9]+/g, '_') + '_' + String(Date.now()).slice(-3),
+        label,
+        type,
+        required,
+        options: type === 'select' ? opts.split(',').map(s => s.trim()).filter(Boolean) : undefined
+      }];
+      ev.event_custom_fields = next;
+      if (isLiveMode) await supabase.from('events').update({ event_custom_fields: next }).eq('id', ev.id);
+      if (persistLocalState) persistLocalState();
+      redraw();
+      showToast(type === 'file' ? 'Syarat lampiran berkas ditambahkan ke form event!' : 'Pertanyaan pendaftaran ditambahkan!');
+    });
+  }
   mount.querySelectorAll('[data-del-evfield]').forEach(b => b.addEventListener('click', async () => {
     const idx = Number(b.dataset.delEvfield);
     ev.event_custom_fields = (ev.event_custom_fields || []).filter((_, i) => i !== idx);

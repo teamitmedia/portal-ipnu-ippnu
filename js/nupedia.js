@@ -1,5 +1,5 @@
-import { NUPEDIA_CATEGORIES } from './demo-data.js?v=6.2.1';
-import { escapeHtml, renderRichArticle, compressImageToDataUrl } from './renderers.js?v=6.2.1';
+import { NUPEDIA_CATEGORIES } from './demo-data.js?v=6.3.0';
+import { escapeHtml, renderRichArticle, compressImageToDataUrl } from './renderers.js?v=6.3.0';
 
 let activeNupediaCat = 'Semua';
 let nupediaQuery = '';

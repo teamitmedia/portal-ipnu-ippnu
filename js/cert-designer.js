@@ -1,5 +1,5 @@
-import { DEFAULT_CERT_TEMPLATE } from './demo-data.js?v=6.2.1';
-import { compressImageToDataUrl, renderCertificateHtml, escapeHtml } from './renderers.js?v=6.2.1';
+import { DEFAULT_CERT_TEMPLATE, CERT_PAPER_PRESETS } from './demo-data.js?v=6.3.0';
+import { compressImageToDataUrl, renderCertificateHtml, getTemplateDimensions, escapeHtml } from './renderers.js?v=6.3.0';
 
 const cloneObj = (o) => JSON.parse(JSON.stringify(o));
 
@@ -11,8 +11,10 @@ export function renderCertDesigner({ mountId, state, targetEventId = null, isLiv
 
   const targetEvent = targetEventId ? state.events.find(e => e.id === targetEventId) : null;
   const tpl = cloneObj((targetEvent?.certificate_template) || state.settings.certificate_template || DEFAULT_CERT_TEMPLATE);
+  if (!tpl.width_mm) tpl.width_mm = DEFAULT_CERT_TEMPLATE.width_mm;
+  if (!tpl.height_mm) tpl.height_mm = DEFAULT_CERT_TEMPLATE.height_mm;
+  if (!tpl.paper_preset) tpl.paper_preset = DEFAULT_CERT_TEMPLATE.paper_preset;
   let activeField = 'nama';
-  let showCenterGuide = false;
 
   const fieldLabels = {
     nomor: 'Nomor Sertifikat',
@@ -110,6 +112,8 @@ export function renderCertDesigner({ mountId, state, targetEventId = null, isLiv
     const cfg = tpl.fields[activeField] || tpl.fields.nama;
     const isQr = activeField === 'qr';
     const curTheme = tpl.preset_theme || 'classic_nu';
+    const dim = getTemplateDimensions(tpl, 'cert');
+    const curPreset = tpl.paper_preset || 'a4_landscape';
 
     mount.innerHTML = `
       <div class="porcelain-card rounded-[28px] overflow-hidden border border-slate-200/90 text-xs">
@@ -147,8 +151,29 @@ export function renderCertDesigner({ mountId, state, targetEventId = null, isLiv
         <div class="grid grid-cols-1 lg:grid-cols-12">
           <!-- Left Sidebar: Template & Layers -->
           <div class="lg:col-span-4 border-b lg:border-b-0 lg:border-r border-slate-200 bg-slate-50/70 p-4 space-y-4">
+            <!-- 0. Ukuran Kertas Sertifikat (Preset + Manual mm) -->
             <div class="space-y-2">
-              <div class="font-bold text-[#181b2c]">1. Latar &amp; Template Instan</div>
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-[#181b2c]">1. Ukuran Kertas &amp; Orientasi</span>
+                <span data-cert-dim-pill class="font-mono text-[10px] font-bold text-brand-700 bg-brand-50 px-2 py-0.5 rounded-full">${dim.label}</span>
+              </div>
+              <select data-cert-paper class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white font-semibold">
+                ${CERT_PAPER_PRESETS.map((p) => `<option value="${p.id}" ${curPreset === p.id ? 'selected' : ''}>${escapeHtml(p.label)}</option>`).join('')}
+              </select>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-[10px] font-bold text-slate-500 mb-0.5">Lebar (mm)</label>
+                  <input type="number" min="40" max="1000" step="1" value="${dim.widthMm}" data-cert-mm="w" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white font-mono font-bold text-[#181b2c]" />
+                </div>
+                <div>
+                  <label class="block text-[10px] font-bold text-slate-500 mb-0.5">Tinggi (mm)</label>
+                  <input type="number" min="40" max="1000" step="1" value="${dim.heightMm}" data-cert-mm="h" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white font-mono font-bold text-[#181b2c]" />
+                </div>
+              </div>
+            </div>
+
+            <div class="space-y-2 pt-2 border-t border-slate-200">
+              <div class="font-bold text-[#181b2c]">2. Latar &amp; Template Instan</div>
               <div class="grid grid-cols-3 gap-1.5">
                 ${[
                   ['classic_nu', 'Hijau NU', 'linear-gradient(135deg,#ecfdf5,#fef3c7)'],
@@ -172,7 +197,7 @@ export function renderCertDesigner({ mountId, state, targetEventId = null, isLiv
 
             <div class="space-y-1.5 pt-2 border-t border-slate-200">
               <div class="flex items-center justify-between">
-                <span class="font-bold text-[#181b2c]">2. Lapisan Elemen (Klik / Seret di Kanvas)</span>
+                <span class="font-bold text-[#181b2c]">3. Lapisan Elemen (Klik / Seret)</span>
                 <button type="button" data-cert-reset class="text-[10px] font-bold text-slate-500 hover:text-rose-600 cursor-pointer">Reset Posisi</button>
               </div>
               <div class="grid grid-cols-2 gap-1.5">
@@ -194,13 +219,41 @@ export function renderCertDesigner({ mountId, state, targetEventId = null, isLiv
 
           <!-- Center Stage -->
           <div class="lg:col-span-8 p-4 sm:p-6 bg-[#eef1f8] flex flex-col items-center justify-center space-y-2.5" style="background-image:radial-gradient(rgba(24,27,44,0.08) 1px,transparent 1px);background-size:16px 16px;">
-            <div data-cert-canvas class="w-full max-w-2xl shadow-lg rounded-xl"></div>
+            <div class="flex items-center gap-2 text-[11px] font-semibold text-slate-500">
+              <span data-cert-stage-dim class="px-3 py-1 rounded-full bg-white border border-slate-200 font-mono font-bold text-[#181b2c] shadow-2xs">${dim.label} (${dim.isLandscape ? 'Landscape' : 'Portrait'})</span>
+            </div>
+            <div data-cert-canvas class="w-full max-w-2xl"></div>
           </div>
         </div>
       </div>
     `;
 
     renderStage();
+
+    mount.querySelector('[data-cert-paper]')?.addEventListener('change', (e) => {
+      const pid = e.target.value;
+      tpl.paper_preset = pid;
+      const found = CERT_PAPER_PRESETS.find((p) => p.id === pid);
+      if (found && pid !== 'custom') {
+        tpl.width_mm = found.width_mm;
+        tpl.height_mm = found.height_mm;
+      }
+      draw();
+    });
+    mount.querySelectorAll('[data-cert-mm]').forEach((inp) => inp.addEventListener('input', () => {
+      const val = Math.max(40, Math.min(1000, Number(inp.value) || 210));
+      if (inp.dataset.certMm === 'w') tpl.width_mm = val;
+      else tpl.height_mm = val;
+      tpl.paper_preset = 'custom';
+      const selEl = mount.querySelector('[data-cert-paper]');
+      if (selEl) selEl.value = 'custom';
+      const d = getTemplateDimensions(tpl, 'cert');
+      const pill = mount.querySelector('[data-cert-dim-pill]');
+      const stageDim = mount.querySelector('[data-cert-stage-dim]');
+      if (pill) pill.textContent = d.label;
+      if (stageDim) stageDim.textContent = `${d.label} (${d.isLandscape ? 'Landscape' : 'Portrait'})`;
+      renderStage();
+    }));
 
     mount.querySelector('[data-cert-upload]').addEventListener('change', async (e) => {
       const file = e.target.files?.[0];
