@@ -1,5 +1,5 @@
-export const APP_VERSION = '5.3.0';
-export const STATE_SCHEMA_VERSION = 5;
+export const APP_VERSION = '6.0.0';
+export const STATE_SCHEMA_VERSION = 6;
 
 export const NUPEDIA_CATEGORIES = [
   'Sejarah NU',
@@ -132,6 +132,7 @@ export function createInitialState() {
       gas_webapp_url: '',
       gas_api_token: '',
       wa_template: 'Assalamualaikum Admin, saya *{nama}* ({organisasi}, NIA: {nia}) dari {pac} telah mendaftar *{event}* (Order ID: {order_id}, Nominal: {nominal}). Berikut saya lampirkan bukti pembayarannya. Mohon validasinya, terima kasih.',
+      stat_overrides: { pac_pk: '', kader: '', event: '' },
       contact_address: 'Gedung PCNU Kabupaten Tulungagung, Jl. Wahid Hasyim',
       contact_wa: '0812-0000-1954',
       contact_email: 'sekretariat@ipnuippnutulungagung.or.id',
@@ -511,9 +512,6 @@ export function createInitialState() {
       { id: 13, org: 'IPPNU', level: 'Departemen', title: 'Dept. Organisasi & Kaderisasi', holder: 'Rekanita Laila M. & Hanifah A.', parent: 'Ketua' },
       { id: 14, org: 'IPPNU', level: 'Lembaga', title: 'DKC KPP & LPJ IPPNU', holder: 'Rekanita Mei L. & Nadia P.', parent: 'Ketua' }
     ],
-    chat_groups: [
-      { id: 'grp_pac_coord', name: 'Koordinasi PAC Tulungagung', category: 'pac', members: ['ROLE:admin_pac'], created_by: 'demo-pc', created_at: '18 Des 2026' }
-    ],
     nupedia: [
       {
         id: 1,
@@ -624,10 +622,6 @@ export function createInitialState() {
         updated_at: '2026-12-18'
       }
     ],
-    admin_messages: [
-      { id: 1, room: 'global', sender_id: 'demo-pc', sender_name: 'Sekretaris PC Tulungagung', sender_role: 'admin_main', text: 'Assalamualaikum rekan/rekanita admin PAC & Event. Silakan gunakan ruang chat ini untuk koordinasi cepat surat SP dan kegiatan.', time: '18 Des 2026, 05:00 WIB' },
-      { id: 2, room: 'global', sender_id: 'demo-pac', sender_name: 'Admin PAC Boyolangu', sender_role: 'admin_pac', text: 'Waalaikumsalam, siap Rekan. Untuk pengajuan SP PR IPPNU Beji kami sudah pantau statusnya di notifikasi.', time: '18 Des 2026, 05:12 WIB' }
-    ],
     users: [
       { id: 'demo-pc', username: 'admin_pc_ipnu', password: '123', full_name: 'Sekretaris PC IPNU Tulungagung', organisasi: 'IPNU', role: 'admin_main', wilayah: { nama: 'PC Tulungagung' }, is_active: true },
       { id: 'demo-pac', username: 'admin_boyolangu', password: '123', full_name: 'Admin PAC Boyolangu', organisasi: 'IPNU & IPPNU', role: 'admin_pac', wilayah_id: 3, wilayah: { nama: 'PAC Boyolangu' }, is_active: true },
@@ -653,17 +647,18 @@ export function migrateAndMergeState(saved) {
     settings: {
       ...base.settings,
       ...(saved.settings || {}),
+      stat_overrides: { ...base.settings.stat_overrides, ...(saved.settings?.stat_overrides || {}) },
       numbering_settings: { ...base.settings.numbering_settings, ...(saved.settings?.numbering_settings || {}) },
       feature_flags: { ...base.settings.feature_flags, ...(saved.settings?.feature_flags || {}) }
     },
     org_profile: { ...base.org_profile, ...(saved.org_profile || {}) },
     org_departments: Array.isArray(saved.org_departments) && saved.org_departments.length ? saved.org_departments : base.org_departments,
     org_topology: Array.isArray(saved.org_topology) && saved.org_topology.length ? saved.org_topology : base.org_topology,
-    chat_groups: Array.isArray(saved.chat_groups) ? saved.chat_groups : base.chat_groups,
     nupedia: Array.isArray(saved.nupedia) && saved.nupedia.length ? saved.nupedia : base.nupedia,
-    admin_messages: Array.isArray(saved.admin_messages) ? saved.admin_messages : base.admin_messages,
     notifications: Array.isArray(saved.notifications) ? saved.notifications : base.notifications
   };
+  delete merged.chat_groups;
+  delete merged.admin_messages;
 
   merged.org_topology = (merged.org_topology || []).map((t) => ({
     photo_url: '',
@@ -674,11 +669,12 @@ export function migrateAndMergeState(saved) {
     ...d
   }));
 
-  // Pastikan setiap record anggota lama memiliki status_anggota, tingkatan, username
+  // Pastikan setiap record anggota lama memiliki status_anggota, tingkatan, username, email
   merged.kaders = (merged.kaders || []).map((k) => ({
     tingkatan: 'Ranting',
     status_anggota: 'aktif',
     photo_url: '',
+    email: '',
     ...k
   }));
 

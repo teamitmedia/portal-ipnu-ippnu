@@ -4,7 +4,6 @@ import {
 } from './renderers.js';
 import { renderCertDesigner } from './cert-designer.js';
 import { renderIdCardDesigner } from './idcard-designer.js';
-import { renderAdminChat } from './admin-chat.js';
 
 let activeEvSubTab = 'official_participants';
 let selectedEventIdForPanel = null;
@@ -243,14 +242,13 @@ export function renderEventPanel({
       </div>
 
       <!-- 6 Sub-Tabs Event -->
-      <div class="flex flex-wrap gap-1.5">
-        <button type="button" data-evtab="payment_queue" class="px-4 py-2 rounded-full font-bold cursor-pointer ${activeEvSubTab === 'payment_queue' ? 'bg-brand-600 text-white' : 'bg-white border border-slate-200'}">1. Validasi Transaksi &amp; Pendaftar (${queueRegs.length})</button>
-        <button type="button" data-evtab="official_participants" class="px-4 py-2 rounded-full font-bold cursor-pointer ${activeEvSubTab === 'official_participants' ? 'bg-brand-600 text-white' : 'bg-white border border-slate-200'}">2. Daftar Peserta Resmi &amp; QR (${officialRegs.length})</button>
-        <button type="button" data-evtab="attendance" class="px-4 py-2 rounded-full font-bold cursor-pointer ${activeEvSubTab === 'attendance' ? 'bg-brand-600 text-white' : 'bg-white border border-slate-200'}">3. Sesi &amp; Tracking Absensi QR (${ev.attendance_session_list.length} Sesi)</button>
-        <button type="button" data-evtab="idcard" class="px-4 py-2 rounded-full font-bold cursor-pointer ${activeEvSubTab === 'idcard' ? 'bg-brand-600 text-white' : 'bg-white border border-slate-200'}">4. Desain &amp; Cetak ID Card</button>
-        <button type="button" data-evtab="cert" class="px-4 py-2 rounded-full font-bold cursor-pointer ${activeEvSubTab === 'cert' ? 'bg-brand-600 text-white' : 'bg-white border border-slate-200'}">5. Desain &amp; Cetak Sertifikat</button>
-        <button type="button" data-evtab="config" class="px-4 py-2 rounded-full font-bold cursor-pointer ${activeEvSubTab === 'config' ? 'bg-brand-600 text-white' : 'bg-white border border-slate-200'}">6. Pengaturan Event &amp; Biaya</button>
-        <button type="button" data-evtab="chat" class="px-4 py-2 rounded-full font-bold cursor-pointer ${activeEvSubTab === 'chat' ? 'bg-brand-600 text-white' : 'bg-white border border-slate-200'}">7. Chat Admin</button>
+      <div class="flex flex-nowrap sm:flex-wrap overflow-x-auto no-scrollbar gap-1.5 pb-1">
+        <button type="button" data-evtab="payment_queue" class="shrink-0 px-4 py-2 rounded-full font-bold cursor-pointer ${activeEvSubTab === 'payment_queue' ? 'bg-brand-600 text-white' : 'bg-white border border-slate-200'}">1. Validasi Transaksi &amp; Pendaftar (${queueRegs.length})</button>
+        <button type="button" data-evtab="official_participants" class="shrink-0 px-4 py-2 rounded-full font-bold cursor-pointer ${activeEvSubTab === 'official_participants' ? 'bg-brand-600 text-white' : 'bg-white border border-slate-200'}">2. Daftar Peserta Resmi &amp; QR (${officialRegs.length})</button>
+        <button type="button" data-evtab="attendance" class="shrink-0 px-4 py-2 rounded-full font-bold cursor-pointer ${activeEvSubTab === 'attendance' ? 'bg-brand-600 text-white' : 'bg-white border border-slate-200'}">3. Sesi &amp; Tracking Absensi QR (${ev.attendance_session_list.length} Sesi)</button>
+        <button type="button" data-evtab="idcard" class="shrink-0 px-4 py-2 rounded-full font-bold cursor-pointer ${activeEvSubTab === 'idcard' ? 'bg-brand-600 text-white' : 'bg-white border border-slate-200'}">4. Desain &amp; Cetak ID Card</button>
+        <button type="button" data-evtab="cert" class="shrink-0 px-4 py-2 rounded-full font-bold cursor-pointer ${activeEvSubTab === 'cert' ? 'bg-brand-600 text-white' : 'bg-white border border-slate-200'}">5. Desain &amp; Cetak Sertifikat</button>
+        <button type="button" data-evtab="config" class="shrink-0 px-4 py-2 rounded-full font-bold cursor-pointer ${activeEvSubTab === 'config' ? 'bg-brand-600 text-white' : 'bg-white border border-slate-200'}">6. Pengaturan Event &amp; Biaya</button>
       </div>
 
       <!-- ==================== TAB 1: HALAMAN KHUSUS VALIDASI TRANSAKSI & PENDAFTAR ==================== -->
@@ -553,11 +551,6 @@ export function renderEventPanel({
           </form>
         </div>
       </div>
-
-      <!-- TAB 7: CHAT ANTAR ADMIN -->
-      <div data-evpanel="chat" class="${activeEvSubTab === 'chat' ? '' : 'hidden'}">
-        <div id="evAdminChatMount"></div>
-      </div>
     </div>
   `;
 
@@ -634,12 +627,6 @@ export function renderEventPanel({
       mountId: 'evCertDesignerInner', state, targetEventId: ev.id,
       isLiveMode, supabase, showToast,
       onSaved: persistLocalState
-    });
-  }
-  if (activeEvSubTab === 'chat') {
-    renderAdminChat({
-      mountId: 'evAdminChatMount', state, currentProfile,
-      onSave: persistLocalState, showToast
     });
   }
 
