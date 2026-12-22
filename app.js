@@ -1,17 +1,20 @@
-import { APP_VERSION, THEME_PALETTES, createInitialState, migrateAndMergeState } from './js/demo-data.js?v=6.2.1';
+import { APP_VERSION, THEME_PALETTES, createInitialState, migrateAndMergeState } from './js/demo-data.js?v=6.3.0';
 import {
   escapeHtml, formatRp, formatNowTimeWib, formatSkPeriod, renderSkStatusMeta, buildWaConfirmationUrl,
-  compressFormalPhoto, downloadReceiptPng, syncToGoogleSheet,
+  compressFormalPhoto, downloadReceiptPng, downloadKtaCanvas, getTemplateDimensions, syncToGoogleSheet,
   renderOrgBadge, generateRealQrSvg, renderRichArticle, compressImageToDataUrl,
   parseCsvRobust, generateNextNia, generateNextSpNumber, renderCertificateHtml, renderIdCardHtml, renderKtaCardHtml
-} from './js/renderers.js?v=6.2.1';
-import { renderNewsStudio } from './js/news-studio.js?v=6.2.1';
-import { renderCertDesigner } from './js/cert-designer.js?v=6.2.1';
-import { renderIdCardDesigner } from './js/idcard-designer.js?v=6.2.1';
-import { renderEventPanel, renderAttendanceScannerView, stopCameraScanner, stopMatrixPolling } from './js/event-panel.js?v=6.2.1';
-import { renderAboutAndOrgPage, renderOrgAdminEditor } from './js/org-views.js?v=6.2.1';
-import { renderNupediaTeaser, renderNupediaPage, renderNupediaAdminEditor } from './js/nupedia.js?v=6.2.1';
-import { renderLandingCalendar, renderRuangPelajarPage, renderRuangPelajarAdminEditor } from './js/ruang-pelajar.js?v=6.2.1';
+} from './js/renderers.js?v=6.3.0';
+import { renderNewsStudio } from './js/news-studio.js?v=6.3.0';
+import { renderCertDesigner } from './js/cert-designer.js?v=6.3.0';
+import { renderIdCardDesigner } from './js/idcard-designer.js?v=6.3.0';
+import { renderEventPanel, renderAttendanceScannerView, stopCameraScanner, stopMatrixPolling } from './js/event-panel.js?v=6.3.0';
+import { renderAboutAndOrgPage, renderOrgAdminEditor } from './js/org-views.js?v=6.3.0';
+import { renderNupediaTeaser, renderNupediaPage, renderNupediaAdminEditor } from './js/nupedia.js?v=6.3.0';
+import {
+  renderLandingCalendar, renderKuisAswajaPage, renderPelajarMartPage,
+  renderRuangPelajarAdminEditor, cleanupQuizTimer
+} from './js/ruang-pelajar.js?v=6.3.0';
 
 async function loadSupabaseClient(url, key) {
   if (typeof window !== 'undefined' && window.google?.script?.run) return null;
@@ -701,8 +704,14 @@ async function initApp() {
 
   window.addEventListener('hashchange', checkAttendanceHashRoute);
   window.addEventListener('popstate', (e) => {
+    const accM = document.getElementById('memberAccountModal');
     const infoM = document.getElementById('infoModal');
     const regM = document.getElementById('regModal');
+    if (accM && !accM.classList.contains('hidden')) {
+      accM.classList.add('hidden');
+      try { history.pushState({ view: currentViewName, scrollId: '' }, ''); } catch {}
+      return;
+    }
     if (infoM && !infoM.classList.contains('hidden')) {
       infoM.classList.add('hidden');
       try { history.pushState({ view: currentViewName, scrollId: '' }, ''); } catch {}
@@ -721,7 +730,7 @@ async function initApp() {
       } else if (st.view === 'nupedia') {
         window.openNupediaItem(st.nupId || null, { skipHistory: true });
       } else if (st.view === 'ruang-pelajar') {
-        window.openRuangPelajar(st.rpTab || 'kuis', { skipHistory: true });
+        window.navigateTo(st.rpTab === 'karya' ? 'pelajar-mart' : 'kuis-aswaja', '', { skipHistory: true });
       } else {
         window.navigateTo(st.view || 'public', st.scrollId || '', { skipHistory: true });
       }
@@ -1096,10 +1105,18 @@ window.navigateTo = function (view, scrollId, opts = {}) {
   if (view === 'nupedia') {
     renderNupediaPage({ mountId: 'nupediaPageMount', state, onSave: persistLocalState, showToast });
   }
-  if (view === 'ruang-pelajar') {
-    renderRuangPelajarPage({
-      mountId: 'ruangPelajarMount',
-      initialTab: opts.rpTab || 'kuis',
+  if (view === 'kuis-aswaja') {
+    renderKuisAswajaPage({
+      mountId: 'kuisAswajaMount',
+      state,
+      currentProfile,
+      onSave: persistLocalState,
+      showToast
+    });
+  }
+  if (view === 'pelajar-mart') {
+    renderPelajarMartPage({
+      mountId: 'pelajarMartMount',
       state,
       currentProfile,
       onSave: persistLocalState,
@@ -1107,6 +1124,7 @@ window.navigateTo = function (view, scrollId, opts = {}) {
       onRequireLogin: () => window.navigateTo('login')
     });
   }
+  if (view !== 'kuis-aswaja') cleanupQuizTimer();
   if (view !== 'attendance') stopCameraScanner();
   if (view !== 'admin-event') stopMatrixPolling();
   document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
@@ -1156,7 +1174,7 @@ window.openNupediaItem = function (id, opts = {}) {
 };
 
 window.openRuangPelajar = function (tab = 'kuis', opts = {}) {
-  window.navigateTo('ruang-pelajar', '', { skipHistory: Boolean(opts.skipHistory), rpTab: tab });
+  window.navigateTo(tab === 'karya' ? 'pelajar-mart' : 'kuis-aswaja', '', { skipHistory: Boolean(opts.skipHistory) });
 };
 
 window.scrollToSection = function (id) {
@@ -1928,17 +1946,61 @@ window.openRegModal = function (eventId) {
   // Tampilkan switcher Umum jika event dibuka untuk luar anggota Tulungagung
   const switcher = document.getElementById('regModeSwitcher');
   if (switcher) switcher.classList.toggle('hidden', !activeEventForReg.allow_public);
-  ['regExtName', 'regExtOrigin', 'regExtPhoneWa', 'regRekomUrl', 'regPrevCertUrl'].forEach((id) => {
+  ['regExtName', 'regExtOrigin', 'regExtPhoneWa', 'regExtPhotoUrl', 'regRekomUrl', 'regPrevCertUrl'].forEach((id) => {
     const el = document.getElementById(id);
     if (el) el.value = '';
   });
+  const extPrev = document.getElementById('regExtPhotoPreview');
+  if (extPrev) extPrev.innerHTML = 'Foto 3×4';
+  const extInfo = document.getElementById('regExtPhotoInfo');
+  if (extInfo) extInfo.textContent = 'Belum ada foto dipilih.';
+  const extReq = document.getElementById('regExtPhotoReqMark');
+  if (extReq) {
+    extReq.textContent = activeEventForReg.require_ext_photo ? '* (Wajib)' : '(opsional)';
+    extReq.className = activeEventForReg.require_ext_photo ? 'text-rose-600 font-bold' : 'text-slate-400 font-normal';
+  }
 
-  // Tampilkan lampiran berkas sesuai setting event
+  // Pisahkan form tambahan event: lampiran berkas (type: 'file') vs isian teks/pilihan
+  const showExtra = state.settings.feature_flags?.extra_reg_fields !== false;
+  const globalFields = showExtra ? (state.settings.custom_reg_fields || []) : [];
+  const allEvFields = activeEventForReg.event_custom_fields || [];
+  const fileFields = allEvFields.filter(f => f.type === 'file');
+  const otherFields = [...globalFields, ...allEvFields.filter(f => f.type !== 'file')];
+
+  // Tampilkan lampiran berkas sesuai setting event (bawaan + berkas dinamis Admin Event)
   const needRekom = Boolean(activeEventForReg.require_rekom);
   const needPrev = Boolean(activeEventForReg.require_prev_cert);
-  document.getElementById('regAttachmentsWrap')?.classList.toggle('hidden', !needRekom && !needPrev);
+  document.getElementById('regAttachmentsWrap')?.classList.toggle('hidden', !needRekom && !needPrev && !fileFields.length);
   document.getElementById('regRekomBox')?.classList.toggle('hidden', !needRekom);
   document.getElementById('regPrevCertBox')?.classList.toggle('hidden', !needPrev);
+
+  const dynAttachSlot = document.getElementById('dynamicEventAttachmentsSlot');
+  if (dynAttachSlot) {
+    dynAttachSlot.innerHTML = fileFields.map((f, idx) => `
+      <div class="space-y-1">
+        <label class="block text-slate-600 font-semibold">${escapeHtml(f.label)} ${f.required ? '<span class="text-rose-600">*</span>' : '<span class="text-slate-400 font-normal">(opsional)</span>'}</label>
+        <div class="flex gap-1.5">
+          <input type="text" data-cf-file-url="${escapeHtml(f.key)}" data-cf-file-label="${escapeHtml(f.label)}" data-cf-required="${f.required ? '1' : '0'}" placeholder="Tempel link Drive/PDF atau upload foto →" class="flex-1 px-3 py-2 rounded-xl border border-slate-200 bg-white text-[11px]" />
+          <label class="px-3 py-2 rounded-xl bg-brand-50 text-brand-700 border border-brand-200 font-bold cursor-pointer shrink-0">Upload<input type="file" accept="image/*" data-cf-file-input="${idx}" data-cf-target-key="${escapeHtml(f.key)}" class="hidden" /></label>
+        </div>
+      </div>
+    `).join('');
+    dynAttachSlot.querySelectorAll('[data-cf-file-input]').forEach((inp) => {
+      inp.addEventListener('change', async (e) => {
+        const f = e.target.files?.[0];
+        if (!f) return;
+        const targetKey = inp.dataset.cfTargetKey;
+        const urlEl = dynAttachSlot.querySelector(`[data-cf-file-url="${targetKey}"]`);
+        try {
+          if (urlEl) urlEl.value = await compressImageToDataUrl(f, 1800, 0.92, 1500000);
+          showToast('Lampiran berkas siap dikirim!');
+        } catch {
+          showToast('Gagal membaca file berkas.');
+        }
+        e.target.value = '';
+      });
+    });
+  }
 
   const paySec = document.getElementById('regPaymentMethodSection');
   const freeBox = document.getElementById('regFreeNoticeBox');
@@ -1958,15 +2020,12 @@ window.openRegModal = function (eventId) {
     if (defRadio) defRadio.checked = true;
   }
 
-  const showExtra = state.settings.feature_flags?.extra_reg_fields !== false;
-  const globalFields = showExtra ? (state.settings.custom_reg_fields || []) : [];
-  const eventFields = activeEventForReg.event_custom_fields || [];
-  const fields = [...globalFields, ...eventFields];
-  document.getElementById('dynamicRegFieldsSlot').innerHTML = fields.map(f => {
+  document.getElementById('dynamicRegFieldsSlot').innerHTML = otherFields.map(f => {
+    const reqMark = f.required ? ' <span class="text-rose-600">*</span>' : '';
     if (f.type === 'select' && Array.isArray(f.options)) {
-      return `<div><label class="block text-slate-600 mb-1">${escapeHtml(f.label)}</label><select data-cf-key="${escapeHtml(f.key)}" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50">${f.options.map(o => `<option value="${escapeHtml(o)}">${escapeHtml(o)}</option>`).join('')}</select></div>`;
+      return `<div><label class="block text-slate-600 font-semibold mb-1">${escapeHtml(f.label)}${reqMark}</label><select data-cf-key="${escapeHtml(f.key)}" data-cf-label="${escapeHtml(f.label)}" data-cf-required="${f.required ? '1' : '0'}" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50">${f.options.map(o => `<option value="${escapeHtml(o)}">${escapeHtml(o)}</option>`).join('')}</select></div>`;
     }
-    return `<div><label class="block text-slate-600 mb-1">${escapeHtml(f.label)}</label><input data-cf-key="${escapeHtml(f.key)}" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50" /></div>`;
+    return `<div><label class="block text-slate-600 font-semibold mb-1">${escapeHtml(f.label)}${reqMark}</label><input data-cf-key="${escapeHtml(f.key)}" data-cf-label="${escapeHtml(f.label)}" data-cf-required="${f.required ? '1' : '0'}" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50" /></div>`;
   }).join('');
 
   // Auto-verifikasi jika user sudah login sebagai kader
@@ -2013,6 +2072,64 @@ window.viewPaymentProofModal = function (regId) {
     <div class="space-y-3 text-center">
       <img src="${escapeHtml(r.payment_proof_url)}" alt="Bukti Pembayaran" class="max-h-[65vh] mx-auto rounded-2xl border border-slate-200 shadow-sm" />
       <div class="text-xs text-slate-600">Order ID: <strong>${escapeHtml(r.order_id || '-')}</strong> • Nominal: <strong>${formatRp(r.gross_amount)}</strong> • Metode: <strong>${escapeHtml(r.payment_method)}</strong></div>
+    </div>
+  `;
+  document.getElementById('infoModal').classList.remove('hidden');
+};
+
+window.viewParticipantDetailModal = function (regId) {
+  const r = state.registrations.find(x => Number(x.id) === Number(regId));
+  if (!r) return;
+  const ev = state.events.find(e => e.id === r.event_id);
+  const labelMap = {};
+  [...(state.settings.custom_reg_fields || []), ...(ev?.event_custom_fields || [])].forEach(f => {
+    labelMap[f.key] = f.label;
+  });
+  const isImg = (u) => typeof u === 'string' && (u.startsWith('data:image/') || u.includes('drive.google.com/thumbnail') || /\.(png|jpe?g|webp|gif)(\?|$)/i.test(u));
+  const fileItems = [];
+  if (r.rekom_url) fileItems.push({ label: 'Surat Rekomendasi / Mandat', url: r.rekom_url });
+  if (r.prev_cert_url) fileItems.push({ label: 'Sertifikat Pengkaderan Sebelumnya', url: r.prev_cert_url });
+  Object.entries(r.custom_files || {}).forEach(([k, u]) => {
+    if (u) fileItems.push({ label: labelMap[k] || k, url: u });
+  });
+  const answerRows = Object.entries(r.extra_answers || {}).filter(([, v]) => String(v || '').trim());
+
+  document.getElementById('infoModalTitle').textContent = `Detail & Berkas Peserta — ${r.full_name}`;
+  document.getElementById('infoModalBody').innerHTML = `
+    <div class="space-y-4 text-xs">
+      <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex flex-wrap items-center gap-4">
+        ${r.photo_url
+          ? `<img src="${escapeHtml(r.photo_url)}" alt="Foto ${escapeHtml(r.full_name)}" class="w-20 h-24 rounded-2xl object-cover border-2 border-white shadow-sm shrink-0" />`
+          : `<div class="w-20 h-24 rounded-2xl bg-white border border-slate-200 flex items-center justify-center text-[10px] font-bold text-slate-400 shrink-0">TANPA FOTO</div>`}
+        <div class="space-y-1 min-w-0">
+          <div class="flex flex-wrap items-center gap-1.5">${renderOrgBadge(r.organisasi)} ${r.is_external ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">PESERTA UMUM</span>' : ''}</div>
+          <div class="font-display text-base font-extrabold text-[#181b2c]">${escapeHtml(r.full_name)}</div>
+          <div class="text-slate-600">${escapeHtml(r.pac_name)}${r.pr_pk_name ? ' • ' + escapeHtml(r.pr_pk_name) : ''}</div>
+          <div class="font-mono text-[11px] text-slate-500">WA: ${escapeHtml(r.phone_wa || '-')} • NIA: ${escapeHtml(r.nia || '-')}</div>
+        </div>
+      </div>
+
+      ${fileItems.length ? `
+        <div class="space-y-2.5">
+          <div class="font-bold text-[#181b2c]">Berkas Lampiran (${fileItems.length})</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            ${fileItems.map((it) => `
+              <div class="p-3 rounded-2xl border border-slate-200 bg-white space-y-2">
+                <div class="font-bold text-[#181b2c]">${escapeHtml(it.label)}</div>
+                ${isImg(it.url) ? `<img src="${escapeHtml(it.url)}" alt="${escapeHtml(it.label)}" class="w-full h-40 object-contain rounded-xl bg-slate-50 border border-slate-100" />` : ''}
+                <a href="${escapeHtml(it.url)}" target="_blank" rel="noopener" class="inline-block px-3 py-1.5 rounded-full bg-brand-50 text-brand-700 font-bold hover:bg-brand-100">Buka Berkas Penuh &nearr;</a>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      ` : '<div class="text-slate-400">Tidak ada berkas lampiran tambahan.</div>'}
+
+      ${answerRows.length ? `
+        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
+          <div class="font-bold text-[#181b2c]">Jawaban Form Tambahan</div>
+          ${answerRows.map(([k, v]) => `<div><span class="text-slate-500">${escapeHtml(labelMap[k] || k)}:</span> <strong class="text-[#181b2c]">${escapeHtml(v)}</strong></div>`).join('')}
+        </div>
+      ` : ''}
     </div>
   `;
   document.getElementById('infoModal').classList.remove('hidden');
@@ -2179,14 +2296,19 @@ document.getElementById('eventRegForm').addEventListener('submit', async (e) => 
   }
 
   let registrant = null;
+  let regPhotoUrl = '';
   if (isExternal) {
     const extName = document.getElementById('regExtName')?.value.trim() || '';
     const extOrg = document.getElementById('regExtOrg')?.value || 'Umum';
     const extGender = document.getElementById('regExtGender')?.value || 'L';
     const extOrigin = document.getElementById('regExtOrigin')?.value.trim() || '';
     const extWa = document.getElementById('regExtPhoneWa')?.value.trim() || '';
+    regPhotoUrl = document.getElementById('regExtPhotoUrl')?.value.trim() || '';
     if (!extName || !extOrigin || !extWa) {
       return showToast('Lengkapi Nama Lengkap, Asal Instansi/Daerah, dan No. WhatsApp aktif.');
+    }
+    if (activeEventForReg?.require_ext_photo && !regPhotoUrl) {
+      return showToast('Harap unggah Foto Peserta terlebih dahulu.');
     }
     registrant = {
       id: null,
@@ -2203,6 +2325,17 @@ document.getElementById('eventRegForm').addEventListener('submit', async (e) => 
       return showToast('Wajib verifikasi NIA / No. WA anggota terdaftar terlebih dahulu!');
     }
     registrant = verifiedMemberForReg;
+    regPhotoUrl = verifiedMemberForReg.photo_url || '';
+  }
+
+  // Validasi & kumpulkan lampiran berkas dinamis dari Admin Event
+  const custom_files = {};
+  for (const el of document.querySelectorAll('[data-cf-file-url]')) {
+    const val = (el.value || '').trim();
+    if (el.dataset.cfRequired === '1' && !val) {
+      return showToast(`Harap lampirkan berkas "${el.dataset.cfFileLabel || el.dataset.cfFileUrl}" terlebih dahulu.`);
+    }
+    if (val) custom_files[el.dataset.cfFileUrl] = val;
   }
 
   // Cegah pendaftaran ganda pada event yang sama
@@ -2218,7 +2351,13 @@ document.getElementById('eventRegForm').addEventListener('submit', async (e) => 
   }
 
   const extra_answers = {};
-  document.querySelectorAll('[data-cf-key]').forEach(el => { extra_answers[el.dataset.cfKey] = el.value; });
+  for (const el of document.querySelectorAll('[data-cf-key]')) {
+    const val = (el.value || '').trim();
+    if (el.dataset.cfRequired === '1' && !val) {
+      return showToast(`Harap lengkapi kolom "${el.dataset.cfLabel || el.dataset.cfKey}".`);
+    }
+    extra_answers[el.dataset.cfKey] = val;
+  }
   const chosenMethod = document.querySelector('input[name="regPayChoice"]:checked')?.value || 'transfer_bank';
   const payload = {
     event_id: activeEventForReg.id,
@@ -2230,8 +2369,10 @@ document.getElementById('eventRegForm').addEventListener('submit', async (e) => 
     pr_pk_name: registrant.pr_pk_name || '',
     phone_wa: registrant.phone_wa,
     nia: isExternal ? 'UMUM' : (registrant.nia || null),
+    photo_url: regPhotoUrl,
     rekom_url: rekomUrl,
     prev_cert_url: prevCertUrl,
+    custom_files,
     chosen_method: chosenMethod,
     extra_answers
   };
@@ -2419,7 +2560,11 @@ function renderKaderView() {
     `;
   }).join('') || '<div class="text-slate-400 text-center py-8">Belum ada riwayat event atau transaksi.</div>';
 
-  // Isi form Edit Profil & Ubah Sandi (OTP Email) di Portal Anggota
+  // Ringkasan akun & isi data modal Edit Profil / Ubah Sandi
+  const accSummary = document.getElementById('kaderAccountSummaryLine');
+  if (accSummary && masterKader) {
+    accSummary.textContent = `Username: ${masterKader.username || '-'} • Email: ${masterKader.email || 'belum diatur'}`;
+  }
   const kpName = document.getElementById('kpFullName');
   if (kpName && masterKader) {
     kpName.value = masterKader.full_name || '';
@@ -2432,7 +2577,7 @@ function renderKaderView() {
       ? `<img src="${escapeHtml(masterKader.photo_url)}" alt="Foto" class="w-full h-full object-cover" />`
       : 'FOTO';
     document.getElementById('kpPhotoStatus').textContent = masterKader.photo_url
-      ? 'Foto aktif tersimpan. Upload foto baru untuk mengganti (foto lama di Drive otomatis dihapus).'
+      ? 'Foto aktif tersimpan. Upload foto baru untuk mengganti (foto lama di Drive otomatis terhapus).'
       : 'Belum ada foto formal tersimpan.';
     const otpMail = document.getElementById('kpOtpEmail');
     if (otpMail && !otpMail.value) otpMail.value = masterKader.email || '';
@@ -2447,6 +2592,42 @@ function renderKaderView() {
 
 let localDemoOtp = '';
 
+window.resetMemberOtpStep = function () {
+  document.getElementById('kpOtpStep1')?.classList.remove('hidden');
+  document.getElementById('kpOtpStep2')?.classList.add('hidden');
+  const codeInp = document.getElementById('kpOtpCode');
+  if (codeInp) codeInp.value = '';
+};
+
+window.openMemberAccountModal = function (tab = 'profile') {
+  const modal = document.getElementById('memberAccountModal');
+  if (!modal) return;
+  const isSec = tab === 'security';
+  const profForm = document.getElementById('kaderEditProfileForm');
+  const passForm = document.getElementById('kaderChangePassForm');
+  const btnP = document.getElementById('btnMemberTabProfile');
+  const btnS = document.getElementById('btnMemberTabSecurity');
+  const titleEl = document.getElementById('memberAccountModalTitle');
+
+  if (titleEl) titleEl.textContent = isSec ? 'Keamanan & Ganti Kata Sandi' : 'Edit Profil & Foto KTA';
+  profForm?.classList.toggle('hidden', isSec);
+  passForm?.classList.toggle('hidden', !isSec);
+  if (btnP) btnP.className = !isSec ? 'py-2 rounded-full bg-[#181b2c] text-[#a3e635] transition cursor-pointer' : 'py-2 rounded-full text-slate-600 hover:text-[#181b2c] transition cursor-pointer';
+  if (btnS) btnS.className = isSec ? 'py-2 rounded-full bg-[#181b2c] text-[#a3e635] transition cursor-pointer' : 'py-2 rounded-full text-slate-600 hover:text-[#181b2c] transition cursor-pointer';
+
+  if (isSec) {
+    const k = getActiveMemberKader();
+    const otpMail = document.getElementById('kpOtpEmail');
+    if (otpMail && k?.email && !otpMail.value) otpMail.value = k.email;
+    window.resetMemberOtpStep();
+  }
+  modal.classList.remove('hidden');
+};
+
+window.closeMemberAccountModal = function () {
+  document.getElementById('memberAccountModal')?.classList.add('hidden');
+};
+
 function getActiveMemberKader() {
   if (!currentProfile) return null;
   return state.kaders.find(k =>
@@ -2460,7 +2641,8 @@ document.getElementById('kaderProfilePhotoInput')?.addEventListener('change', as
   const file = e.target.files?.[0];
   if (!file) return;
   try {
-    const dataUrl = await compressFormalPhoto(file, 260000);
+    const res = await compressFormalPhoto(file, 800, 280000);
+    const dataUrl = typeof res === 'string' ? res : res.dataUrl;
     document.getElementById('kpPhotoDataUrl').value = dataUrl;
     document.getElementById('kpPhotoPreview').innerHTML = `<img src="${dataUrl}" alt="Foto Baru" class="w-full h-full object-cover" />`;
     document.getElementById('kpPhotoStatus').textContent = 'Foto baru siap disimpan (foto lama di Drive akan otomatis terhapus).';
@@ -2519,42 +2701,59 @@ document.getElementById('kaderEditProfileForm')?.addEventListener('submit', asyn
   }
   syncToGoogleSheet(state.settings, { action: 'upsert', sheet: 'DATABASE_ANGGOTA', record: k });
   renderAll();
+  window.closeMemberAccountModal();
   showToast('Profil anggota diperbarui! Foto lama di Drive dibersihkan otomatis.');
 });
 
-document.getElementById('kaderSendOtpBtn')?.addEventListener('click', async () => {
+async function sendMemberPasswordOtp(triggerBtn) {
   const k = getActiveMemberKader();
   if (!k) return showToast('Akun anggota tidak ditemukan.');
   const email = (document.getElementById('kpOtpEmail')?.value || '').trim();
   if (!email || !email.includes('@')) return showToast('Masukkan alamat email aktif terlebih dahulu.');
-  const btn = document.getElementById('kaderSendOtpBtn');
   const hint = document.getElementById('kpOtpHint');
-  btn.disabled = true;
-  btn.textContent = 'Mengirim...';
+  const sentLbl = document.getElementById('kpOtpSentEmailText');
+  const origLabel = triggerBtn?.textContent || 'Kirim Kode OTP';
+  if (triggerBtn) {
+    triggerBtn.disabled = true;
+    triggerBtn.textContent = 'Mengirim OTP...';
+  }
+  let okSent = false;
   try {
     if (isGasMode) {
       const res = await gasCall('gasSendPasswordOtp', k.id, email);
       if (res && res.ok) {
-        if (hint) hint.textContent = `Kode OTP terkirim ke ${email}. Cek Inbox atau folder Spam (berlaku 10 menit).`;
+        okSent = true;
+        if (hint) hint.innerHTML = `Kode OTP 6 digit telah dikirim ke <strong>${escapeHtml(email)}</strong>. Cek Inbox atau folder Spam (berlaku 10 menit).`;
         showToast('Kode OTP berhasil dikirim ke email!');
       } else {
-        if (hint) hint.textContent = res?.error || 'Gagal mengirim OTP email. Pastikan izin email Apps Script sudah disetujui.';
-        showToast(res?.error || 'Gagal mengirim OTP email.');
+        showToast(res?.error || 'Gagal mengirim OTP email. Pastikan izin email Apps Script sudah disetujui.');
       }
     } else {
+      okSent = true;
       localDemoOtp = String(Math.floor(100000 + Math.random() * 900000));
-      if (hint) hint.innerHTML = `Mode Preview Lokal — Kode OTP simulasi Anda: <strong class="font-mono text-brand-700">${localDemoOtp}</strong>`;
-      showToast('Kode OTP simulasi dibuat!');
+      if (hint) hint.innerHTML = `Mode Preview Lokal — Kode OTP untuk <strong>${escapeHtml(email)}</strong>: <strong class="font-mono text-brand-700">${localDemoOtp}</strong>`;
+      showToast('Kode OTP dibuat! Lanjutkan masukkan kode OTP.');
+    }
+    if (okSent) {
+      if (sentLbl) sentLbl.textContent = email;
+      document.getElementById('kpOtpStep1')?.classList.add('hidden');
+      document.getElementById('kpOtpStep2')?.classList.remove('hidden');
+      document.getElementById('kpOtpCode')?.focus();
     }
   } catch (err) {
     showToast(`Gagal mengirim OTP: ${err.message || err}`);
   } finally {
     setTimeout(() => {
-      btn.disabled = false;
-      btn.textContent = 'Kirim Ulang';
-    }, 8000);
+      if (triggerBtn) {
+        triggerBtn.disabled = false;
+        triggerBtn.textContent = origLabel;
+      }
+    }, 5000);
   }
-});
+}
+
+document.getElementById('kaderSendOtpBtn')?.addEventListener('click', (e) => sendMemberPasswordOtp(e.currentTarget));
+document.getElementById('kaderResendOtpBtn')?.addEventListener('click', (e) => sendMemberPasswordOtp(e.currentTarget));
 
 document.getElementById('kaderChangePassForm')?.addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -2580,6 +2779,8 @@ document.getElementById('kaderChangePassForm')?.addEventListener('submit', async
         try { localStorage.setItem(STORAGE_KEY, lastGasSnapshotJson); } catch {}
         e.target.reset();
         document.getElementById('kpOtpEmail').value = k.email || '';
+        window.resetMemberOtpStep();
+        window.closeMemberAccountModal();
         showToast('Kata sandi berhasil diperbarui! Gunakan sandi baru saat login berikutnya.');
       } else {
         showToast(res?.error || 'Kode OTP tidak cocok atau sudah kedaluwarsa.');
@@ -2593,6 +2794,8 @@ document.getElementById('kaderChangePassForm')?.addEventListener('submit', async
     if (email) k.email = email;
     localDemoOtp = '';
     e.target.reset();
+    window.resetMemberOtpStep();
+    window.closeMemberAccountModal();
     persistLocalState();
     showToast('Kata sandi berhasil diperbarui!');
   }
@@ -2635,8 +2838,11 @@ window.downloadSheetAsPng = async function (selector, fileName = 'dokumen.png', 
     const isKta = el.classList.contains('kta-sheet');
     const isCert = el.classList.contains('cert-sheet');
     const isId = el.classList.contains('idcard-sheet');
-    const isLandscapeId = isId && el.className.includes('1.58/1');
-    const defaultW = isKta ? 540 : (isCert ? 960 : (isId ? (isLandscapeId ? 560 : 380) : Math.max(480, el.offsetWidth)));
+    const paperW = Number(el.dataset.paperW || 0);
+    const paperH = Number(el.dataset.paperH || 0);
+    const hasPaperDim = paperW > 0 && paperH > 0;
+    const isLandscapeId = isId && (hasPaperDim ? paperW >= paperH : el.className.includes('1.58/1'));
+    const defaultW = isKta ? 540 : (isCert ? (hasPaperDim && paperH > paperW ? 720 : 960) : (isId ? (isLandscapeId ? 560 : 380) : Math.max(480, el.offsetWidth)));
     const targetW = Number(customWidth) > 0 ? Number(customWidth) : defaultW;
 
     stage = document.createElement('div');
@@ -2647,7 +2853,11 @@ window.downloadSheetAsPng = async function (selector, fileName = 'dokumen.png', 
     clone.style.transform = 'none';
     clone.style.width = `${targetW}px`;
     clone.style.maxWidth = 'none';
-    if (isKta) {
+    if (hasPaperDim) {
+      const targetH = Math.round(targetW * (paperH / paperW));
+      clone.style.height = `${targetH}px`;
+      clone.style.aspectRatio = `${paperW} / ${paperH}`;
+    } else if (isKta) {
       clone.style.height = `${Math.round(targetW / 1.58)}px`;
       clone.style.minHeight = `${Math.round(targetW / 1.58)}px`;
     } else if (isCert) {
@@ -2703,20 +2913,43 @@ window.downloadSheetAsPng = async function (selector, fileName = 'dokumen.png', 
   }
 };
 
+window.downloadKtaCard = async function (kaderIdOrSelf, format = 'png') {
+  let target = null;
+  if (kaderIdOrSelf === 'self' && currentProfile) {
+    target = state.kaders.find(x => (currentProfile.nia && x.nia === currentProfile.nia) || x.full_name === currentProfile.full_name)
+      || { ...currentProfile, pac_name: currentProfile.wilayah?.nama || 'Tulungagung' };
+  } else {
+    target = state.kaders.find(x => Number(x.id) === Number(kaderIdOrSelf));
+  }
+  if (!target) return showToast('Data anggota tidak ditemukan.');
+  showToast(`Membuat KTA Digital HD (${format.toUpperCase()})...`);
+  try {
+    const resolveDriveImg = isGasMode
+      ? async (url) => {
+          const res = await gasCall('gasFetchImageDataUrl', url).catch(() => null);
+          return (res && res.ok && res.dataUrl) ? res.dataUrl : url;
+        }
+      : null;
+    await downloadKtaCanvas(target, format, resolveDriveImg);
+    showToast(`KTA Digital proporsional (${format.toUpperCase()}) berhasil diunduh!`);
+  } catch (err) {
+    showToast(`Gagal mengunduh KTA: ${err.message || err}`);
+  }
+};
+
 window.previewKtaModal = function (kaderId) {
   const k = state.kaders.find(x => Number(x.id) === Number(kaderId));
   if (!k) return showToast('Data anggota tidak ditemukan.');
-  const safeName = (k.full_name || 'kader').replace(/[^a-zA-Z0-9_-]/g, '_');
   document.getElementById('infoModalTitle').textContent = `KTA Digital — ${k.full_name}`;
   document.getElementById('infoModalBody').innerHTML = `
     <div class="space-y-4">
       ${renderKtaCardHtml(k)}
       <div class="no-print grid grid-cols-1 sm:grid-cols-3 gap-2">
-        <button type="button" onclick="downloadSheetAsPng('#infoModalBody .kta-sheet', 'KTA-${escapeHtml(safeName)}.png', 'png')" class="w-full py-2.5 px-4 rounded-full bg-brand-600 hover:bg-brand-700 text-white font-bold cursor-pointer">Download PNG</button>
-        <button type="button" onclick="downloadSheetAsPng('#infoModalBody .kta-sheet', 'KTA-${escapeHtml(safeName)}.jpg', 'jpg')" class="w-full py-2.5 px-4 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer">Download JPG</button>
+        <button type="button" onclick="downloadKtaCard(${k.id}, 'png')" class="w-full py-2.5 px-4 rounded-full bg-brand-600 hover:bg-brand-700 text-white font-bold cursor-pointer">Download PNG (HD)</button>
+        <button type="button" onclick="downloadKtaCard(${k.id}, 'jpg')" class="w-full py-2.5 px-4 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer">Download JPG (HD)</button>
         <button type="button" onclick="printModalSheet()" class="w-full py-2.5 px-4 rounded-full bg-[#181b2c] text-[#a3e635] font-bold cursor-pointer">Cetak / Simpan PDF</button>
       </div>
-      <div class="no-print text-[10px] text-slate-500 text-center">Jika memilih <strong>Simpan PDF</strong>, pastikan opsi <strong>Grafis latar belakang (Background graphics)</strong> dicentang.</div>
+      <div class="no-print text-[10px] text-slate-500 text-center">Hasil PNG &amp; JPG dirender pada resolusi cetak HD <strong>1280 × 810 px</strong> (rasio resmi kartu 1.58:1) agar tajam dan proporsional di semua perangkat.</div>
     </div>
   `;
   document.getElementById('infoModal').classList.remove('hidden');
@@ -2726,17 +2959,16 @@ window.previewMyKta = function () {
   if (!currentProfile) return;
   const k = state.kaders.find(x => (currentProfile.nia && x.nia === currentProfile.nia) || x.full_name === currentProfile.full_name);
   if (k) return window.previewKtaModal(k.id);
-  const safeName = (currentProfile.full_name || 'kader').replace(/[^a-zA-Z0-9_-]/g, '_');
   document.getElementById('infoModalTitle').textContent = `KTA Digital — ${currentProfile.full_name}`;
   document.getElementById('infoModalBody').innerHTML = `
     <div class="space-y-4">
       ${renderKtaCardHtml({ ...currentProfile, pac_name: currentProfile.wilayah?.nama || 'Tulungagung' })}
       <div class="no-print grid grid-cols-1 sm:grid-cols-3 gap-2">
-        <button type="button" onclick="downloadSheetAsPng('#infoModalBody .kta-sheet', 'KTA-${escapeHtml(safeName)}.png', 'png')" class="w-full py-2.5 px-4 rounded-full bg-brand-600 hover:bg-brand-700 text-white font-bold cursor-pointer">Download PNG</button>
-        <button type="button" onclick="downloadSheetAsPng('#infoModalBody .kta-sheet', 'KTA-${escapeHtml(safeName)}.jpg', 'jpg')" class="w-full py-2.5 px-4 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer">Download JPG</button>
+        <button type="button" onclick="downloadKtaCard('self', 'png')" class="w-full py-2.5 px-4 rounded-full bg-brand-600 hover:bg-brand-700 text-white font-bold cursor-pointer">Download PNG (HD)</button>
+        <button type="button" onclick="downloadKtaCard('self', 'jpg')" class="w-full py-2.5 px-4 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer">Download JPG (HD)</button>
         <button type="button" onclick="printModalSheet()" class="w-full py-2.5 px-4 rounded-full bg-[#181b2c] text-[#a3e635] font-bold cursor-pointer">Cetak / Simpan PDF</button>
       </div>
-      <div class="no-print text-[10px] text-slate-500 text-center">Jika memilih <strong>Simpan PDF</strong>, pastikan opsi <strong>Grafis latar belakang (Background graphics)</strong> dicentang.</div>
+      <div class="no-print text-[10px] text-slate-500 text-center">Hasil PNG &amp; JPG dirender pada resolusi cetak HD <strong>1280 × 810 px</strong> (rasio resmi kartu 1.58:1).</div>
     </div>
   `;
   document.getElementById('infoModal').classList.remove('hidden');
@@ -3991,6 +4223,7 @@ window.previewIdCardModal = function (regId) {
   if (!r) return;
   const ev = state.events.find(e => e.id === r.event_id);
   const tpl = ev?.idcard_template || state.settings.idcard_template;
+  const dim = getTemplateDimensions(tpl, 'idcard');
   const safeName = (r.full_name || 'peserta').replace(/[^a-zA-Z0-9_-]/g, '_');
   const printOpts = { showBg: true, showQr: true, showCode: true, width: 0 };
 
@@ -3999,14 +4232,17 @@ window.previewIdCardModal = function (regId) {
   const paint = () => {
     body.innerHTML = `
       <div class="no-print p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5 text-[11px]">
-        <div class="font-bold text-[#181b2c]">Pilihan Cetak ID Card:</div>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="font-bold text-[#181b2c]">Pilihan Cetak ID Card:</span>
+          <span class="px-2.5 py-0.5 rounded-full bg-brand-50 text-brand-700 font-mono font-bold text-[10px]">Kertas: ${dim.label}</span>
+        </div>
         <div class="flex flex-wrap items-center gap-3">
           <label class="inline-flex items-center gap-1.5 cursor-pointer font-semibold"><input type="checkbox" data-po="showBg" ${printOpts.showBg ? 'checked' : ''} class="accent-brand-600" /> Tampilkan Latar / Desain</label>
           <label class="inline-flex items-center gap-1.5 cursor-pointer font-semibold"><input type="checkbox" data-po="showQr" ${printOpts.showQr ? 'checked' : ''} class="accent-brand-600" /> Tampilkan QR Absensi</label>
           <label class="inline-flex items-center gap-1.5 cursor-pointer font-semibold"><input type="checkbox" data-po="showCode" ${printOpts.showCode ? 'checked' : ''} class="accent-brand-600" /> Tampilkan Kode Tiket</label>
           <select data-po-width class="px-2.5 py-1 rounded-xl border border-slate-200 bg-white font-semibold">
-            <option value="0" ${printOpts.width === 0 ? 'selected' : ''}>Ukuran Standar (B2)</option>
-            <option value="520" ${printOpts.width === 520 ? 'selected' : ''}>Ukuran Besar / HD (B3)</option>
+            <option value="0" ${printOpts.width === 0 ? 'selected' : ''}>Resolusi Standar</option>
+            <option value="540" ${printOpts.width === 540 ? 'selected' : ''}>Resolusi Tinggi / HD</option>
           </select>
         </div>
       </div>
@@ -4057,22 +4293,26 @@ window.previewCertificateModal = function (regId) {
   if (!r) return;
   const ev = state.events.find(e => e.id === r.event_id);
   const tpl = ev?.certificate_template || state.settings.certificate_template;
+  const dim = getTemplateDimensions(tpl, 'cert');
   const safeName = (r.full_name || 'peserta').replace(/[^a-zA-Z0-9_-]/g, '_');
-  const printOpts = { showBg: true, showQr: true, showCode: true, width: 960 };
+  const printOpts = { showBg: true, showQr: true, showCode: true, width: dim.isLandscape ? 960 : 720 };
 
   document.getElementById('infoModalTitle').textContent = `Cetak E-Sertifikat — ${r.full_name}`;
   const body = document.getElementById('infoModalBody');
   const paint = () => {
     body.innerHTML = `
       <div class="no-print p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5 text-[11px]">
-        <div class="font-bold text-[#181b2c]">Pilihan Cetak Sertifikat:</div>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="font-bold text-[#181b2c]">Pilihan Cetak Sertifikat:</span>
+          <span class="px-2.5 py-0.5 rounded-full bg-brand-50 text-brand-700 font-mono font-bold text-[10px]">Kertas: ${dim.label}</span>
+        </div>
         <div class="flex flex-wrap items-center gap-3">
           <label class="inline-flex items-center gap-1.5 cursor-pointer font-semibold"><input type="checkbox" data-po="showBg" ${printOpts.showBg ? 'checked' : ''} class="accent-brand-600" /> Tampilkan Latar / Desain</label>
           <label class="inline-flex items-center gap-1.5 cursor-pointer font-semibold"><input type="checkbox" data-po="showQr" ${printOpts.showQr ? 'checked' : ''} class="accent-brand-600" /> Tampilkan QR Verifikasi</label>
           <label class="inline-flex items-center gap-1.5 cursor-pointer font-semibold"><input type="checkbox" data-po="showCode" ${printOpts.showCode ? 'checked' : ''} class="accent-brand-600" /> Tampilkan Nomor Sertifikat</label>
           <select data-po-width class="px-2.5 py-1 rounded-xl border border-slate-200 bg-white font-semibold">
-            <option value="960" ${printOpts.width === 960 ? 'selected' : ''}>Resolusi A4 Standar</option>
-            <option value="1280" ${printOpts.width === 1280 ? 'selected' : ''}>Resolusi A4 Ultra HD (Siap Cetak)</option>
+            <option value="${dim.isLandscape ? 960 : 720}" ${printOpts.width === (dim.isLandscape ? 960 : 720) ? 'selected' : ''}>Resolusi Standar</option>
+            <option value="${dim.isLandscape ? 1280 : 960}" ${printOpts.width === (dim.isLandscape ? 1280 : 960) ? 'selected' : ''}>Resolusi Ultra HD (Siap Cetak)</option>
           </select>
         </div>
       </div>
@@ -4211,6 +4451,23 @@ document.getElementById('restoreJsonInput')?.addEventListener('change', async (e
   e.target.value = '';
 });
 document.getElementById('publicPacStatusFilter')?.addEventListener('change', renderPublicPacDirectory);
+document.getElementById('regExtPhotoFile')?.addEventListener('change', async (e) => {
+  const f = e.target.files?.[0];
+  if (!f) return;
+  try {
+    const res = await compressFormalPhoto(f, 800, 280000);
+    const dataUrl = typeof res === 'string' ? res : res.dataUrl;
+    document.getElementById('regExtPhotoUrl').value = dataUrl;
+    const prev = document.getElementById('regExtPhotoPreview');
+    if (prev) prev.innerHTML = `<img src="${dataUrl}" alt="Foto Peserta" class="w-full h-full object-cover" />`;
+    const info = document.getElementById('regExtPhotoInfo');
+    if (info) info.textContent = 'Foto peserta siap dikirim.';
+    showToast('Foto peserta siap dikirim!');
+  } catch {
+    showToast('Gagal memproses foto peserta.');
+  }
+  e.target.value = '';
+});
 ['regRekomFile:regRekomUrl:Surat rekomendasi', 'regPrevCertFile:regPrevCertUrl:Sertifikat sebelumnya'].forEach((spec) => {
   const [fId, uId, lbl] = spec.split(':');
   document.getElementById(fId)?.addEventListener('change', async (e) => {

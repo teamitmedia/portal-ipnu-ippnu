@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="./styles.css?v=6.2.1" />
+  <link rel="stylesheet" href="./styles.css?v=6.3.0" />
 </head>
 <body class="aurora-canvas antialiased min-h-screen flex flex-col selection:bg-lime-300 selection:text-slate-900">
 
@@ -70,11 +70,12 @@
       </button>
 
       <!-- Center Clean Navigation (Desktop) -->
-      <nav aria-label="Navigasi Utama" class="hidden lg:flex items-center gap-6 text-xs font-semibold text-slate-600 whitespace-nowrap">
+      <nav aria-label="Navigasi Utama" class="hidden lg:flex items-center gap-5 text-xs font-semibold text-slate-600 whitespace-nowrap">
         <button data-nav="public" onclick="navigateTo('public')" class="nav-link-btn nav-active py-1 cursor-pointer">Beranda</button>
         <button data-nav="about-org" onclick="navigateTo('about-org')" class="nav-link-btn hover:text-[#181b2c] py-1 cursor-pointer">Profil</button>
         <button data-nav="events" onclick="navigateTo('public', 'eventsSection')" class="nav-link-btn hover:text-[#181b2c] py-1 cursor-pointer">Event</button>
-        <button data-nav="ruang-pelajar" onclick="openRuangPelajar('kuis')" class="nav-link-btn hover:text-[#181b2c] py-1 cursor-pointer">Ruang Pelajar</button>
+        <button data-nav="kuis-aswaja" onclick="navigateTo('kuis-aswaja')" class="nav-link-btn hover:text-[#181b2c] py-1 cursor-pointer">Kuis Aswaja</button>
+        <button data-nav="pelajar-mart" onclick="navigateTo('pelajar-mart')" class="nav-link-btn hover:text-[#181b2c] py-1 cursor-pointer">Pelajar Mart</button>
         <button data-nav="nupedia" onclick="openNupediaItem(null)" class="nav-link-btn hover:text-[#181b2c] py-1 cursor-pointer">NUPEDIA</button>
         <button data-nav="verify" onclick="navigateTo('verify')" class="nav-link-btn hover:text-[#181b2c] py-1 cursor-pointer">Cek KTA</button>
         <span id="navbarCustomSlot" class="flex items-center gap-4"></span>
@@ -330,25 +331,25 @@
         </div>
       </section>
 
-      <!-- RUANG PELAJAR (Kuis Aswaja & Pelajar Mart — Animasi Standar Serasi) -->
+      <!-- KUIS ASWAJA & PELAJAR MART (Halaman Masing-Masing Terpisah) -->
       <section class="reveal max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
         <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-          <button type="button" onclick="openRuangPelajar('kuis')" class="porcelain-card porcelain-card-interactive rounded-[28px] p-6 sm:p-7 text-left flex items-start justify-between gap-4 cursor-pointer">
+          <button type="button" onclick="navigateTo('kuis-aswaja')" class="porcelain-card porcelain-card-interactive rounded-[28px] p-6 sm:p-7 text-left flex items-start justify-between gap-4 cursor-pointer">
             <div class="space-y-2">
-              <h3 class="font-display text-xl font-extrabold text-[#181b2c]">Kuis &amp; Tryout Aswaja</h3>
-              <p class="text-xs text-slate-500 leading-relaxed">Latihan soal Makesta, sejarah NU, dan keorganisasian lengkap dengan pembahasan serta papan skor.</p>
-              <span class="inline-flex items-center gap-1 text-xs font-bold text-brand-600 pt-1">Mulai Kuis &rarr;</span>
+              <h3 class="font-display text-xl font-extrabold text-[#181b2c]">Kuis &amp; Tantangan Aswaja</h3>
+              <p class="text-xs text-slate-500 leading-relaxed">Hingga 20 soal acak tiap sesi dengan timer tantangan, skor beruntun, pembahasan instan, dan papan peringkat.</p>
+              <span class="inline-flex items-center gap-1 text-xs font-bold text-brand-600 pt-1">Buka Halaman Kuis &rarr;</span>
             </div>
             <span class="w-12 h-12 rounded-2xl bg-brand-50 text-brand-600 flex items-center justify-center shrink-0" aria-hidden="true">
               <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg>
             </span>
           </button>
 
-          <button type="button" onclick="openRuangPelajar('karya')" class="porcelain-card porcelain-card-interactive rounded-[28px] p-6 sm:p-7 text-left flex items-start justify-between gap-4 cursor-pointer">
+          <button type="button" onclick="navigateTo('pelajar-mart')" class="porcelain-card porcelain-card-interactive rounded-[28px] p-6 sm:p-7 text-left flex items-start justify-between gap-4 cursor-pointer">
             <div class="space-y-2">
               <h3 class="font-display text-xl font-extrabold text-[#181b2c]">Pelajar Mart &amp; Etalase Karya</h3>
               <p class="text-xs text-slate-500 leading-relaxed">Produk UMKM kader, jasa kreatif, konveksi seragam, hingga karya tulis pelajar NU Tulungagung.</p>
-              <span class="inline-flex items-center gap-1 text-xs font-bold text-brand-600 pt-1">Jelajahi Karya &rarr;</span>
+              <span class="inline-flex items-center gap-1 text-xs font-bold text-brand-600 pt-1">Buka Pelajar Mart &rarr;</span>
             </div>
             <span class="w-12 h-12 rounded-2xl bg-lime-100 text-[#181b2c] flex items-center justify-center shrink-0" aria-hidden="true">
               <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>
@@ -498,9 +499,14 @@
         <div id="nupediaPageMount"></div>
       </section>
 
-      <!-- HALAMAN RUANG PELAJAR (KUIS ASWAJA & PELAJAR MART) -->
-      <section id="view-ruang-pelajar" class="view-section hidden py-8">
-        <div id="ruangPelajarMount"></div>
+      <!-- HALAMAN KHUSUS KUIS ASWAJA (TERPISAH) -->
+      <section id="view-kuis-aswaja" class="view-section hidden py-8">
+        <div id="kuisAswajaMount"></div>
+      </section>
+
+      <!-- HALAMAN KHUSUS PELAJAR MART & ETALASE KARYA (TERPISAH) -->
+      <section id="view-pelajar-mart" class="view-section hidden py-8">
+        <div id="pelajarMartMount"></div>
       </section>
 
       <!-- DETAIL BERITA -->
@@ -765,6 +771,20 @@
               </div>
             </div>
 
+            <!-- Pengaturan Akun & Keamanan (Ringkas dengan Tombol — Tidak Memenuhi Halaman) -->
+            <div class="porcelain-card rounded-[28px] p-5 space-y-3 text-xs">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <h2 class="font-display text-sm font-extrabold text-[#181b2c]">Pengaturan Akun &amp; Keamanan</h2>
+                  <p id="kaderAccountSummaryLine" class="text-[11px] text-slate-500 mt-0.5">Kelola biodata, foto KTA, dan kata sandi akun Anda.</p>
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-2.5">
+                <button type="button" onclick="openMemberAccountModal('profile')" class="px-4 py-2.5 rounded-2xl bg-brand-50 hover:bg-brand-600 text-brand-700 hover:text-white border border-brand-200 font-bold transition cursor-pointer">Edit Profil</button>
+                <button type="button" onclick="openMemberAccountModal('security')" class="px-4 py-2.5 rounded-2xl bg-slate-100 hover:bg-[#181b2c] text-[#181b2c] hover:text-[#a3e635] border border-slate-200 font-bold transition cursor-pointer">Ganti Sandi</button>
+              </div>
+            </div>
+
             <!-- Pusat Notifikasi Anggota -->
             <div class="porcelain-card rounded-[28px] p-5 space-y-3">
               <h2 class="font-display text-sm font-extrabold text-[#181b2c]">Pusat Notifikasi &amp; Status Saya</h2>
@@ -782,82 +802,6 @@
             </div>
             <div id="kaderRegistrationsList" class="space-y-3 text-xs"></div>
           </div>
-        </div>
-
-        <!-- Edit Profil Anggota & Ubah Kata Sandi (Verifikasi OTP Email) -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <form id="kaderEditProfileForm" class="lg:col-span-7 porcelain-card rounded-[28px] p-5 sm:p-6 space-y-4 text-xs">
-            <div>
-              <h2 class="font-display text-base font-extrabold text-[#181b2c]">Edit Profil &amp; Foto KTA Saya</h2>
-              <p class="text-[11px] text-slate-500">Perbarui nama, foto formal KTA, nomor WA, atau email. Saat foto diganti, <strong>file foto lama di Google Drive otomatis terhapus</strong> agar tidak memenuhi penyimpanan.</p>
-            </div>
-            <div class="flex flex-col sm:flex-row items-center gap-4 p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
-              <div id="kpPhotoPreview" class="w-20 h-24 rounded-2xl bg-white border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center text-[10px] font-bold text-slate-400">FOTO</div>
-              <div class="flex-1 space-y-2 text-center sm:text-left">
-                <label class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-brand-600 hover:bg-brand-700 text-white font-bold cursor-pointer">
-                  <span>Ganti Foto Formal</span>
-                  <input id="kaderProfilePhotoInput" type="file" accept="image/*" class="hidden" />
-                </label>
-                <div id="kpPhotoStatus" class="text-[10px] text-slate-500">Foto lama di Drive akan otomatis dibersihkan saat disimpan.</div>
-                <input id="kpPhotoDataUrl" type="hidden" />
-              </div>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label for="kpFullName" class="block font-bold text-slate-700 mb-1">Nama Lengkap *</label>
-                <input id="kpFullName" type="text" required class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200" />
-              </div>
-              <div>
-                <label for="kpUsername" class="block font-bold text-slate-700 mb-1">Username Login</label>
-                <input id="kpUsername" type="text" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 font-mono" />
-              </div>
-              <div>
-                <label for="kpWa" class="block font-bold text-slate-700 mb-1">No. WhatsApp Aktif</label>
-                <input id="kpWa" type="text" placeholder="08xxxxxxxxxx" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200" />
-              </div>
-              <div>
-                <label for="kpEmail" class="block font-bold text-slate-700 mb-1">Email Aktif (Untuk Verifikasi OTP)</label>
-                <input id="kpEmail" type="email" placeholder="nama@email.com" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200" />
-              </div>
-              <div class="sm:col-span-2">
-                <label for="kpPrPk" class="block font-bold text-slate-700 mb-1">Asal Ranting (PR) / Komisariat (PK)</label>
-                <input id="kpPrPk" type="text" placeholder="Contoh: PR Beji / PK MAN 2 Tulungagung" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200" />
-              </div>
-            </div>
-            <button type="submit" class="px-6 py-2.5 rounded-full bg-brand-600 hover:bg-brand-700 text-white font-bold shadow-xs cursor-pointer">Simpan Perubahan Profil</button>
-          </form>
-
-          <!-- Ubah Sandi dengan Verifikasi OTP Email -->
-          <form id="kaderChangePassForm" class="lg:col-span-5 porcelain-card rounded-[28px] p-5 sm:p-6 space-y-3.5 text-xs">
-            <div>
-              <h2 class="font-display text-base font-extrabold text-[#181b2c]">Ubah Kata Sandi (OTP Email)</h2>
-              <p class="text-[11px] text-slate-500">Demi keamanan, perubahan kata sandi wajib diverifikasi melalui <strong>kode OTP 6 digit</strong> yang dikirim otomatis ke email Anda.</p>
-            </div>
-            <div>
-              <label for="kpOtpEmail" class="block font-bold text-slate-700 mb-1">Email Penerima Kode OTP *</label>
-              <div class="flex gap-2">
-                <input id="kpOtpEmail" type="email" required placeholder="nama@email.com" class="flex-1 min-w-0 px-3 py-2.5 rounded-2xl bg-slate-50 border border-slate-200" />
-                <button id="kaderSendOtpBtn" type="button" class="px-3.5 py-2.5 rounded-2xl bg-[#181b2c] text-[#a3e635] font-bold shrink-0 cursor-pointer">Kirim OTP</button>
-              </div>
-              <div id="kpOtpHint" class="text-[10px] text-slate-500 mt-1">Kode berlaku 10 menit. Cek folder Inbox / Spam email Anda.</div>
-            </div>
-            <div>
-              <label for="kpOtpCode" class="block font-bold text-slate-700 mb-1">Kode OTP 6 Digit *</label>
-              <input id="kpOtpCode" type="text" inputmode="numeric" maxlength="6" required placeholder="Contoh: 482910" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 font-mono tracking-widest" />
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <div>
-                <label for="kpNewPass" class="block font-bold text-slate-700 mb-1">Sandi Baru *</label>
-                <input id="kpNewPass" type="password" minlength="4" required placeholder="Min. 4 karakter" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200" />
-              </div>
-              <div>
-                <label for="kpNewPassConfirm" class="block font-bold text-slate-700 mb-1">Ulangi Sandi Baru *</label>
-                <input id="kpNewPassConfirm" type="password" minlength="4" required placeholder="Ketik ulang" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200" />
-              </div>
-            </div>
-            <button type="submit" class="w-full py-2.5 rounded-full bg-[#181b2c] hover:bg-brand-600 text-[#a3e635] hover:text-white font-bold transition cursor-pointer">Verifikasi OTP &amp; Simpan Sandi Baru</button>
-            <div class="text-[10px] text-slate-500 text-center">Tidak punya akses email? <a id="kpWaResetLink" href="#" target="_blank" rel="noopener" class="text-brand-600 font-bold underline">Hubungi WA Admin PC untuk bantu reset</a></div>
-          </form>
         </div>
       </section>
 
@@ -889,7 +833,7 @@
           <button onclick="switchMainAdminTab('users')" data-mtab="users" class="mtab-btn shrink-0 px-3.5 py-2 rounded-full bg-white border border-slate-200 font-semibold cursor-pointer">10. Akun Admin</button>
           <button onclick="switchMainAdminTab('org')" data-mtab="org" class="mtab-btn shrink-0 px-3.5 py-2 rounded-full bg-white border border-slate-200 font-semibold cursor-pointer">11. Profil &amp; Struktur</button>
           <button onclick="switchMainAdminTab('nupedia')" data-mtab="nupedia" class="mtab-btn shrink-0 px-3.5 py-2 rounded-full bg-white border border-slate-200 font-semibold cursor-pointer">12. NUPEDIA</button>
-          <button onclick="switchMainAdminTab('ruang-pelajar')" data-mtab="ruang-pelajar" class="mtab-btn shrink-0 px-3.5 py-2 rounded-full bg-white border border-slate-200 font-semibold cursor-pointer">13. Ruang Pelajar</button>
+          <button onclick="switchMainAdminTab('ruang-pelajar')" data-mtab="ruang-pelajar" class="mtab-btn shrink-0 px-3.5 py-2 rounded-full bg-white border border-slate-200 font-semibold cursor-pointer">13. Kuis, Mart &amp; Kalender</button>
         </div>
 
         <!-- TAB 1: Ringkasan, ACC Event (dari Admin Event) & Pengajuan Surat -->
@@ -1670,9 +1614,22 @@
               <input id="regExtPhoneWa" type="text" placeholder="08xxxxxxxxxx" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white font-mono" />
               <div class="text-[10px] text-emerald-700 mt-0.5">Konfirmasi kelulusan &amp; E-Sertifikat akan dikirim panitia ke nomor WA ini.</div>
             </div>
+            <!-- Upload Foto Peserta Umum -->
+            <div class="p-2.5 rounded-xl bg-white border border-emerald-200/80 flex items-center gap-3">
+              <div id="regExtPhotoPreview" class="w-12 h-16 rounded-xl bg-slate-50 border border-dashed border-slate-300 overflow-hidden shrink-0 flex items-center justify-center text-[9px] text-slate-400 text-center">Foto 3×4</div>
+              <div class="flex-1 min-w-0 space-y-1">
+                <div class="font-bold text-[#181b2c]">Foto Peserta <span id="regExtPhotoReqMark" class="text-slate-400 font-normal">(opsional)</span></div>
+                <label class="inline-flex items-center px-3 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] cursor-pointer">
+                  Pilih Foto
+                  <input id="regExtPhotoFile" type="file" accept="image/*" class="hidden" />
+                </label>
+                <div id="regExtPhotoInfo" class="text-[10px] text-slate-500 truncate">Belum ada foto dipilih.</div>
+                <input id="regExtPhotoUrl" type="hidden" />
+              </div>
+            </div>
           </div>
 
-          <!-- Lampiran Berkas Opsional (Rekomendasi / Sertifikat Sebelumnya) -->
+          <!-- Lampiran Berkas Persyaratan (Bawaan & Dinamis dari Admin Event) -->
           <div id="regAttachmentsWrap" class="hidden space-y-2.5 p-3 rounded-2xl bg-slate-50 border border-slate-200">
             <div class="text-[11px] font-bold text-[#181b2c]">Lampiran Berkas Persyaratan</div>
             <div id="regRekomBox" class="hidden space-y-1">
@@ -1689,6 +1646,7 @@
                 <label class="px-3 py-2 rounded-xl bg-brand-50 text-brand-700 border border-brand-200 font-bold cursor-pointer shrink-0">Upload<input id="regPrevCertFile" type="file" accept="image/*" class="hidden" /></label>
               </div>
             </div>
+            <div id="dynamicEventAttachmentsSlot" class="space-y-2.5"></div>
           </div>
 
           <div id="dynamicRegFieldsSlot" class="space-y-2.5"></div>
@@ -1784,6 +1742,112 @@
     </div>
   </div>
 
+  <!-- Modal Pengaturan Akun Anggota (Edit Profil & Ganti Kata Sandi 2-Langkah OTP) -->
+  <div id="memberAccountModal" role="dialog" aria-modal="true" aria-labelledby="memberAccountModalTitle" class="hidden fixed inset-0 z-50 bg-[#181b2c]/65 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-[30px] w-full max-w-lg p-6 space-y-4 shadow-2xl text-xs max-h-[92vh] overflow-y-auto border border-slate-100">
+      <div class="flex items-center justify-between gap-2">
+        <h3 id="memberAccountModalTitle" class="font-display text-lg font-extrabold text-[#181b2c]">Pengaturan Akun</h3>
+        <button type="button" onclick="closeMemberAccountModal()" class="px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold cursor-pointer">Tutup</button>
+      </div>
+
+      <!-- Tab Switcher -->
+      <div class="grid grid-cols-2 gap-1.5 p-1 rounded-full bg-slate-100 border border-slate-200 font-bold">
+        <button id="btnMemberTabProfile" type="button" onclick="openMemberAccountModal('profile')" class="py-2 rounded-full bg-[#181b2c] text-[#a3e635] transition cursor-pointer">Edit Profil</button>
+        <button id="btnMemberTabSecurity" type="button" onclick="openMemberAccountModal('security')" class="py-2 rounded-full text-slate-600 hover:text-[#181b2c] transition cursor-pointer">Ganti Kata Sandi</button>
+      </div>
+
+      <!-- Tab 1: Form Edit Profil -->
+      <form id="kaderEditProfileForm" class="space-y-3.5">
+        <div class="flex flex-col sm:flex-row items-center gap-4 p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
+          <div id="kpPhotoPreview" class="w-16 h-20 rounded-2xl bg-white border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center text-[10px] font-bold text-slate-400">FOTO</div>
+          <div class="flex-1 space-y-1.5 text-center sm:text-left">
+            <label class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-brand-600 hover:bg-brand-700 text-white font-bold cursor-pointer">
+              <span>Ganti Foto Formal</span>
+              <input id="kaderProfilePhotoInput" type="file" accept="image/*" class="hidden" />
+            </label>
+            <div id="kpPhotoStatus" class="text-[10px] text-slate-500">Foto lama di Google Drive otomatis terhapus saat disimpan.</div>
+            <input id="kpPhotoDataUrl" type="hidden" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="kpFullName" class="block font-bold text-slate-700 mb-1">Nama Lengkap *</label>
+            <input id="kpFullName" type="text" required class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200" />
+          </div>
+          <div>
+            <label for="kpUsername" class="block font-bold text-slate-700 mb-1">Username Login</label>
+            <input id="kpUsername" type="text" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 font-mono" />
+          </div>
+          <div>
+            <label for="kpWa" class="block font-bold text-slate-700 mb-1">No. WhatsApp Aktif</label>
+            <input id="kpWa" type="text" placeholder="08xxxxxxxxxx" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200" />
+          </div>
+          <div>
+            <label for="kpEmail" class="block font-bold text-slate-700 mb-1">Email Aktif</label>
+            <input id="kpEmail" type="email" placeholder="nama@email.com" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200" />
+          </div>
+          <div class="sm:col-span-2">
+            <label for="kpPrPk" class="block font-bold text-slate-700 mb-1">Asal Ranting (PR) / Komisariat (PK)</label>
+            <input id="kpPrPk" type="text" placeholder="Contoh: PR Beji / PK MAN 2 Tulungagung" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200" />
+          </div>
+        </div>
+        <div class="flex gap-2 pt-1">
+          <button type="button" onclick="closeMemberAccountModal()" class="px-5 py-2.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer">Batal</button>
+          <button type="submit" class="flex-1 py-2.5 rounded-full bg-brand-600 hover:bg-brand-700 text-white font-bold shadow-xs cursor-pointer">Simpan Perubahan</button>
+        </div>
+      </form>
+
+      <!-- Tab 2: Form Ganti Kata Sandi (Alur 2 Langkah Standar OTP) -->
+      <form id="kaderChangePassForm" class="hidden space-y-4">
+        <!-- Langkah 1: Masukkan Email & Kirim Kode OTP -->
+        <div id="kpOtpStep1" class="space-y-3.5">
+          <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1">
+            <div class="font-bold text-[#181b2c]">Langkah 1 dari 2 — Verifikasi Email</div>
+            <p class="text-[11px] text-slate-500 leading-relaxed">Masukkan alamat email aktif Anda untuk menerima kode verifikasi OTP 6 digit sebelum membuat kata sandi baru.</p>
+          </div>
+          <div>
+            <label for="kpOtpEmail" class="block font-bold text-slate-700 mb-1.5">Alamat Email *</label>
+            <input id="kpOtpEmail" type="email" required placeholder="nama@email.com" class="w-full px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 focus:bg-white" />
+          </div>
+          <button id="kaderSendOtpBtn" type="button" class="w-full py-3 rounded-full bg-brand-600 hover:bg-brand-700 text-white font-bold shadow-sm cursor-pointer">Kirim Kode OTP ke Email &rarr;</button>
+          <div class="text-[11px] text-slate-500 text-center pt-1">Tidak punya akses email? <a id="kpWaResetLink" href="#" target="_blank" rel="noopener" class="text-brand-600 font-bold underline">Minta bantuan WA Admin PC</a></div>
+        </div>
+
+        <!-- Langkah 2: Muncul SETELAH OTP Terkirim ke Email -->
+        <div id="kpOtpStep2" class="hidden space-y-3.5">
+          <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-emerald-900">Langkah 2 dari 2 — Masukkan OTP &amp; Sandi Baru</span>
+              <button type="button" onclick="resetMemberOtpStep()" class="text-[11px] font-bold text-brand-700 underline cursor-pointer">Ubah Email</button>
+            </div>
+            <div id="kpOtpHint" class="text-[11px] text-emerald-800 leading-relaxed">Kode OTP 6 digit dikirim ke <strong id="kpOtpSentEmailText"></strong>. Cek Inbox / folder Spam.</div>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label for="kpOtpCode" class="font-bold text-slate-700">Kode OTP 6 Digit *</label>
+              <button id="kaderResendOtpBtn" type="button" class="text-[11px] font-bold text-brand-600 hover:underline cursor-pointer">Kirim Ulang OTP</button>
+            </div>
+            <input id="kpOtpCode" type="text" inputmode="numeric" maxlength="6" required placeholder="• • • • • •" class="w-full px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 focus:bg-white font-mono text-center text-base font-extrabold tracking-[0.4em]" />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label for="kpNewPass" class="block font-bold text-slate-700 mb-1">Kata Sandi Baru *</label>
+              <input id="kpNewPass" type="password" minlength="4" required placeholder="Min. 4 karakter" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 focus:bg-white" />
+            </div>
+            <div>
+              <label for="kpNewPassConfirm" class="block font-bold text-slate-700 mb-1">Konfirmasi Sandi *</label>
+              <input id="kpNewPassConfirm" type="password" minlength="4" required placeholder="Ketik ulang" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 focus:bg-white" />
+            </div>
+          </div>
+
+          <button type="submit" class="w-full py-3 rounded-full bg-[#181b2c] hover:bg-brand-600 text-[#a3e635] hover:text-white font-bold transition cursor-pointer">Verifikasi &amp; Simpan Sandi Baru</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Modal Info / Detail / Sertifikat -->
   <div id="infoModal" role="dialog" aria-modal="true" aria-labelledby="infoModalTitle" class="hidden fixed inset-0 z-50 bg-[#181b2c]/65 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-[30px] w-full max-w-3xl p-6 space-y-4 shadow-2xl text-xs max-h-[92vh] overflow-y-auto border border-slate-100">
@@ -1802,12 +1866,13 @@
       <button type="button" onclick="closeMobileNav()" class="px-2.5 py-1 rounded-full bg-slate-100 text-[10px] font-bold text-slate-600 cursor-pointer">Tutup</button>
     </div>
     <div class="grid grid-cols-2 gap-2 text-xs font-bold">
+      <button type="button" onclick="closeMobileNav();openNupediaItem(null)" class="px-3.5 py-2.5 rounded-2xl bg-slate-50 text-left text-[#181b2c] hover:bg-brand-50 cursor-pointer">Perpustakaan NUPEDIA</button>
       <button type="button" onclick="closeMobileNav();navigateTo('about-org')" class="px-3.5 py-2.5 rounded-2xl bg-slate-50 text-left text-[#181b2c] hover:bg-brand-50 cursor-pointer">Profil &amp; Struktur</button>
       <button type="button" onclick="closeMobileNav();navigateTo('public', 'calendarSection')" class="px-3.5 py-2.5 rounded-2xl bg-slate-50 text-left text-[#181b2c] hover:bg-brand-50 cursor-pointer">Kalender Agenda</button>
       <button type="button" onclick="closeMobileNav();navigateTo('public', 'beritaSection')" class="px-3.5 py-2.5 rounded-2xl bg-slate-50 text-left text-[#181b2c] hover:bg-brand-50 cursor-pointer">Kabar Berita</button>
       <button type="button" onclick="closeMobileNav();navigateTo('public', 'communityHubSection')" class="px-3.5 py-2.5 rounded-2xl bg-slate-50 text-left text-[#181b2c] hover:bg-brand-50 cursor-pointer">PAC &amp; Aspirasi</button>
       <button type="button" onclick="closeMobileNav();navigateTo('verify')" class="px-3.5 py-2.5 rounded-2xl bg-slate-50 text-left text-[#181b2c] hover:bg-brand-50 cursor-pointer">Cek KTA / Sertif</button>
-      <button type="button" onclick="closeMobileNav();navigateTo('register-member')" class="px-3.5 py-2.5 rounded-2xl bg-brand-600 text-left text-white cursor-pointer">Daftar Anggota &rarr;</button>
+      <button type="button" onclick="closeMobileNav();navigateTo('register-member')" class="col-span-2 px-3.5 py-2.5 rounded-2xl bg-brand-600 text-center text-white cursor-pointer">Daftar Anggota Baru &rarr;</button>
     </div>
   </div>
 
@@ -1822,13 +1887,13 @@
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
         <span>Event</span>
       </button>
-      <button type="button" data-bnav="ruang-pelajar" onclick="closeMobileNav();openRuangPelajar('kuis')" class="bnav-btn cursor-pointer">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6l2.5 5 5.5.8-4 3.9.9 5.5L12 18.6 7.1 21.2l.9-5.5-4-3.9 5.5-.8L12 6z"/></svg>
-        <span>Ruang</span>
+      <button type="button" data-bnav="kuis-aswaja" onclick="closeMobileNav();navigateTo('kuis-aswaja')" class="bnav-btn cursor-pointer">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg>
+        <span>Kuis</span>
       </button>
-      <button type="button" data-bnav="nupedia" onclick="closeMobileNav();openNupediaItem(null)" class="bnav-btn cursor-pointer">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
-        <span>NUPEDIA</span>
+      <button type="button" data-bnav="pelajar-mart" onclick="closeMobileNav();navigateTo('pelajar-mart')" class="bnav-btn cursor-pointer">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>
+        <span>Mart</span>
       </button>
       <button id="mobileMenuBtn" type="button" data-bnav="more" onclick="toggleMobileNav()" aria-expanded="false" aria-controls="mobileMoreSheet" class="bnav-btn cursor-pointer">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
@@ -1845,9 +1910,9 @@
   <!-- Toast -->
   <div id="toast" role="status" aria-live="polite" class="no-print hidden fixed bottom-5 right-5 z-50 px-5 py-3 rounded-full bg-[#181b2c] text-white text-xs font-semibold shadow-2xl border border-white/10"></div>
 
-  <script src="./config.js?v=6.2.1"></script>
-  <script src="./vendor/qrcode.js?v=6.2.1"></script>
-  <script type="module" src="./app.js?v=6.2.1"></script>
+  <script src="./config.js?v=6.3.0"></script>
+  <script src="./vendor/qrcode.js?v=6.3.0"></script>
+  <script type="module" src="./app.js?v=6.3.0"></script>
   <script>
     // Pengaman otomatis: splash screen tidak akan pernah macet meski jaringan lambat atau cache lama
     (function () {
