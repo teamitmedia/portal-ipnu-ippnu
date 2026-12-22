@@ -10,9 +10,9 @@ import { renderNewsStudio } from './js/news-studio.js';
 import { renderCertDesigner } from './js/cert-designer.js';
 import { renderIdCardDesigner } from './js/idcard-designer.js';
 import { renderEventPanel, renderAttendanceScannerView, stopCameraScanner, stopMatrixPolling } from './js/event-panel.js';
-import { renderAboutAndOrgPage, renderOrgAdminEditor, renderStatsChartsPage } from './js/org-views.js';
+import { renderAboutAndOrgPage, renderOrgAdminEditor } from './js/org-views.js';
 import { renderNupediaTeaser, renderNupediaPage, renderNupediaAdminEditor } from './js/nupedia.js';
-import { renderRuangPelajarPage, renderRuangPelajarAdminEditor } from './js/ruang-pelajar.js';
+import { renderLandingCalendar, renderRuangPelajarPage, renderRuangPelajarAdminEditor } from './js/ruang-pelajar.js';
 
 let supabase = null;
 let isLiveMode = false;
@@ -230,27 +230,16 @@ function renderPrayerWidgetNow(now, timings) {
 }
 
 async function startLiveClockAndPrayer() {
-  const clockEl = document.getElementById('liveWibClock');
-  const updateClock = () => {
+  const refreshPrayer = async () => {
     const now = new Date();
-    if (clockEl) {
-      clockEl.textContent = new Intl.DateTimeFormat('id-ID', {
-        timeZone: 'Asia/Jakarta',
-        hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
-      }).format(now).replace(/\./g, ':') + ' WIB';
-    }
     const todayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-    if (cachedPrayerTimings && cachedPrayerTimings.dateKey !== todayKey) {
-      fetchTulungagungPrayerTimes(now).then((t) => { cachedPrayerTimings = t; renderPrayerWidgetNow(now, t); });
-    } else if (cachedPrayerTimings && now.getSeconds() === 0) {
-      renderPrayerWidgetNow(now, cachedPrayerTimings);
+    if (!cachedPrayerTimings || cachedPrayerTimings.dateKey !== todayKey) {
+      cachedPrayerTimings = await fetchTulungagungPrayerTimes(now);
     }
+    renderPrayerWidgetNow(now, cachedPrayerTimings);
   };
-  updateClock();
-  setInterval(updateClock, 1000);
-
-  cachedPrayerTimings = await fetchTulungagungPrayerTimes(new Date());
-  renderPrayerWidgetNow(new Date(), cachedPrayerTimings);
+  await refreshPrayer();
+  setInterval(refreshPrayer, 60000);
 }
 
 function applyDriveMapToState(driveMap) {
@@ -408,20 +397,10 @@ function initInteractiveMotion() {
     setTimeout(() => {
       splash.classList.add('splash-hidden');
       document.body.classList.add('page-ready');
-    }, reduced ? 0 : 1380);
+    }, reduced ? 0 : 1450);
   } else {
     document.body.classList.add('page-ready');
   }
-
-  // Interaksi klik/sentuh memantul pada objek & ikon animasi di halaman publik
-  document.addEventListener('click', (e) => {
-    const obj = e.target.closest?.('.interactive-float-obj');
-    if (!obj) return;
-    obj.classList.remove('is-popping');
-    void obj.offsetWidth;
-    obj.classList.add('is-popping');
-    setTimeout(() => obj.classList.remove('is-popping'), 520);
-  });
 
   // Scroll progress bar
   const bar = document.getElementById('scrollProgressBar');
@@ -455,56 +434,47 @@ function initInteractiveMotion() {
     reveals.forEach((el) => el.classList.add('is-visible'));
   }
 
-  // Single unified smooth lerp + idle-float 3D tilt on Hero Holographic Card (tanpa patah saat hover)
+  // Smooth hover 3D tilt pada Hero Holographic Card (tenang, tanpa naik-turun)
   if (!reduced && window.matchMedia?.('(pointer: fine)').matches) {
     const card = document.getElementById('heroHoloCard');
     if (card) {
       let curX = 0, curY = 0, tgtX = 0, tgtY = 0;
       let curRot = 11, tgtRot = 11;
       let curScl = 1, tgtScl = 1;
-      let curFloatAmp = 7, tgtFloatAmp = 7;
-      let started = false;
-      let t0 = performance.now();
-      const tickCard = (now) => {
-        if (!document.hidden) {
-          const ease = 0.065;
-          curX += (tgtX - curX) * ease;
-          curY += (tgtY - curY) * ease;
-          curRot += (tgtRot - curRot) * ease;
-          curScl += (tgtScl - curScl) * ease;
-          curFloatAmp += (tgtFloatAmp - curFloatAmp) * 0.06;
-          const elapsed = (now - t0) / 1000;
-          const fy = Math.sin(elapsed * 1.15) * curFloatAmp;
-          card.style.transform = `translate3d(0, ${fy.toFixed(2)}px, 0) perspective(1100px) rotateY(${curX.toFixed(2)}deg) rotateX(${curY.toFixed(2)}deg) rotate(${curRot.toFixed(2)}deg) scale(${curScl.toFixed(4)})`;
+      let rafId = null;
+      const tickCard = () => {
+        const ease = 0.08;
+        curX += (tgtX - curX) * ease;
+        curY += (tgtY - curY) * ease;
+        curRot += (tgtRot - curRot) * ease;
+        curScl += (tgtScl - curScl) * ease;
+        card.style.transform = `perspective(1100px) rotateY(${curX.toFixed(2)}deg) rotateX(${curY.toFixed(2)}deg) rotate(${curRot.toFixed(2)}deg) scale(${curScl.toFixed(4)})`;
+        if (Math.abs(tgtX - curX) > 0.05 || Math.abs(tgtY - curY) > 0.05 || Math.abs(tgtRot - curRot) > 0.05 || Math.abs(tgtScl - curScl) > 0.001) {
+          rafId = requestAnimationFrame(tickCard);
+        } else {
+          rafId = null;
         }
-        requestAnimationFrame(tickCard);
       };
-      const startLoop = () => {
-        if (started) return;
-        started = true;
+      const wake = () => {
         card.classList.remove('hero-stage-enter');
-        t0 = performance.now();
-        requestAnimationFrame(tickCard);
+        if (!rafId) rafId = requestAnimationFrame(tickCard);
       };
-      card.addEventListener('animationend', startLoop, { once: true });
-      setTimeout(startLoop, 1800);
-
       card.addEventListener('pointerenter', () => {
-        startLoop();
-        tgtRot = 5.5;
-        tgtScl = 1.028;
-        tgtFloatAmp = 1.5;
+        tgtRot = 6;
+        tgtScl = 1.025;
+        wake();
       });
       card.addEventListener('pointermove', (e) => {
         const r = card.getBoundingClientRect();
-        tgtX = ((e.clientX - r.left) / r.width - 0.5) * 14;
-        tgtY = -((e.clientY - r.top) / r.height - 0.5) * 11;
+        tgtX = ((e.clientX - r.left) / r.width - 0.5) * 12;
+        tgtY = -((e.clientY - r.top) / r.height - 0.5) * 10;
+        wake();
       });
       card.addEventListener('pointerleave', () => {
         tgtX = 0; tgtY = 0;
         tgtRot = 11;
         tgtScl = 1;
-        tgtFloatAmp = 7;
+        wake();
       });
     }
 
@@ -585,17 +555,31 @@ function initInteractiveMotion() {
 }
 
 window.toggleMobileNav = function () {
-  const drawer = document.getElementById('mobileNavDrawer');
+  const sheet = document.getElementById('mobileMoreSheet');
   const btn = document.getElementById('mobileMenuBtn');
-  if (!drawer) return;
-  const open = drawer.classList.toggle('drawer-open');
-  if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  if (!sheet) return;
+  const open = sheet.classList.toggle('sheet-open');
+  if (btn) {
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    btn.classList.toggle('is-active', open);
+  }
 };
 window.closeMobileNav = function () {
-  const drawer = document.getElementById('mobileNavDrawer');
+  const sheet = document.getElementById('mobileMoreSheet');
   const btn = document.getElementById('mobileMenuBtn');
-  drawer?.classList.remove('drawer-open');
-  if (btn) btn.setAttribute('aria-expanded', 'false');
+  sheet?.classList.remove('sheet-open');
+  if (btn) {
+    btn.setAttribute('aria-expanded', 'false');
+    btn.classList.remove('is-active');
+  }
+};
+window.toggleLoginPassword = function () {
+  const inp = document.getElementById('loginPassword');
+  const btn = document.getElementById('toggleLoginPassBtn');
+  if (!inp || !btn) return;
+  const show = inp.type === 'password';
+  inp.type = show ? 'text' : 'password';
+  btn.textContent = show ? 'Tutup' : 'Lihat';
 };
 
 function showToast(msg) {
@@ -752,7 +736,7 @@ async function initApp() {
       } else if (st.view === 'nupedia') {
         window.openNupediaItem(st.nupId || null, { skipHistory: true });
       } else if (st.view === 'ruang-pelajar') {
-        window.openRuangPelajar(st.rpTab || 'kalender', { skipHistory: true });
+        window.openRuangPelajar(st.rpTab || 'kuis', { skipHistory: true });
       } else {
         window.navigateTo(st.view || 'public', st.scrollId || '', { skipHistory: true });
       }
@@ -951,15 +935,22 @@ function renderAll() {
   setHeroStat('heroStatEvent', totalEvCount);
 
   document.getElementById('maintenanceBanner').classList.toggle('hidden', !state.settings.maintenance_mode);
-  document.getElementById('prayerWidgetBox').classList.toggle('hidden', flags.show_prayer_widget === false);
-  document.getElementById('pacDirectorySection').classList.toggle('hidden', flags.show_pac_directory === false);
-  document.getElementById('aspirationSection').classList.toggle('hidden', flags.show_aspiration_box === false);
+  document.getElementById('envNoticeBar')?.classList.toggle('hidden', flags.show_prayer_widget === false);
+  document.querySelector('[data-chub="pac"]')?.classList.toggle('hidden', flags.show_pac_directory === false);
+  document.querySelector('[data-chub="aspirasi"]')?.classList.toggle('hidden', flags.show_aspiration_box === false);
+  window.switchCommunityHubTab(activeCommunityTab);
 
   populateSelects();
   renderHeaderAuth();
   renderHeroSlider();
   renderOrgDeptQuickBar();
   renderCustomModulesPublic();
+  renderLandingCalendar({
+    mountId: 'landingCalendarMount',
+    state,
+    openRegModal: window.openRegModal,
+    openEventDetailModal: window.openEventDetailModal
+  });
   renderPublicEvents();
   renderPublicNewsAndGuides();
   renderNupediaTeaser({
@@ -1055,29 +1046,25 @@ window.navigateTo = function (view, scrollId, opts = {}) {
   if (view === 'about-org') {
     renderAboutAndOrgPage({ state, onOpenDept: window.openDeptDetailModal });
   }
-  if (view === 'stats') {
-    renderStatsChartsPage({ state });
-  }
   if (view === 'nupedia') {
     renderNupediaPage({ mountId: 'nupediaPageMount', state, onSave: persistLocalState, showToast });
   }
   if (view === 'ruang-pelajar') {
     renderRuangPelajarPage({
       mountId: 'ruangPelajarMount',
-      initialTab: opts.rpTab || null,
+      initialTab: opts.rpTab || 'kuis',
       state,
       currentProfile,
       onSave: persistLocalState,
       showToast,
-      openRegModal: window.openRegModal,
-      openEventDetailModal: window.openEventDetailModal,
-      printModalSheet: window.printModalSheet
+      onRequireLogin: () => window.navigateTo('login')
     });
   }
   if (view !== 'attendance') stopCameraScanner();
   if (view !== 'admin-event') stopMatrixPolling();
   document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
-  document.getElementById('view-' + view).classList.remove('hidden');
+  const targetSection = document.getElementById('view-' + view) || document.getElementById('view-public');
+  targetSection.classList.remove('hidden');
 
   if (!isRestoringHistory && !opts.skipHistory && (view !== currentViewName || Boolean(scrollId))) {
     try {
@@ -1095,11 +1082,16 @@ window.navigateTo = function (view, scrollId, opts = {}) {
   // Auto-refresh ringan di belakang layar setiap berpindah menu atau klik Beranda
   triggerSoftRefreshOnNav();
 
-  // Update active nav indicator smoothly
+  // Sinkronisasi tab aktif di Desktop Nav & Mobile Bottom Nav
   const navKey = scrollId === 'eventsSection' ? 'events' : view;
   document.querySelectorAll('.nav-link-btn').forEach(b => {
     b.classList.toggle('nav-active', b.dataset.nav === navKey);
   });
+  document.querySelectorAll('[data-bnav]').forEach(b => {
+    if (b.dataset.bnav === 'more') return;
+    b.classList.toggle('is-active', b.dataset.bnav === navKey);
+  });
+  window.closeMobileNav();
 
   window.scrollTo({ top: 0, behavior: 'smooth' });
   if (scrollId) setTimeout(() => window.scrollToSection(scrollId), 120);
@@ -1116,7 +1108,7 @@ window.openNupediaItem = function (id, opts = {}) {
   });
 };
 
-window.openRuangPelajar = function (tab = 'kalender', opts = {}) {
+window.openRuangPelajar = function (tab = 'kuis', opts = {}) {
   window.navigateTo('ruang-pelajar', '', { skipHistory: Boolean(opts.skipHistory), rpTab: tab });
 };
 
@@ -1251,26 +1243,26 @@ function renderCustomModulesPublic() {
   document.getElementById('quickGridContainer').innerHTML = `
     <button onclick="scrollToSection('eventsSection')" class="porcelain-card porcelain-card-interactive rounded-[30px] px-5 py-7 text-center flex flex-col items-center gap-2 cursor-pointer">
       ${renderCapsuleIcon('brand', '<path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>')}
-      <div class="font-display text-base font-extrabold text-[#181b2c]">Event &amp; Nota Resmi</div>
-      <div class="text-xs text-slate-500 leading-relaxed">Daftar event khusus anggota, transfer/QR manual, &amp; unduh nota</div>
+      <div class="font-display text-base font-extrabold text-[#181b2c]">Pengkaderan &amp; Event</div>
+      <div class="text-xs text-slate-500 leading-relaxed">Registrasi kegiatan resmi, nota pembayaran, &amp; tiket QR</div>
     </button>
-    <button onclick="navigateTo('login')" class="porcelain-card rounded-[30px] px-5 py-7 text-center flex flex-col items-center gap-2 hover:-translate-y-1 transition duration-200 cursor-pointer">
-      ${renderCapsuleIcon('lime', '<path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>')}
-      <div class="font-display text-base font-extrabold text-[#181b2c]">KTA &amp; Auto-NIA</div>
-      <div class="text-xs text-slate-500 leading-relaxed">Pemisahan penomoran IPNU &amp; IPPNU beserta riwayat pengkaderan</div>
+    <button onclick="navigateTo('login')" class="porcelain-card porcelain-card-interactive rounded-[30px] px-5 py-7 text-center flex flex-col items-center gap-2 cursor-pointer">
+      ${renderCapsuleIcon('lime', '<rect x="3" y="5" width="18" height="14" rx="3"/><path stroke-linecap="round" d="M7 10h4m-4 4h6"/>')}
+      <div class="font-display text-base font-extrabold text-[#181b2c]">KTA Digital &amp; NIA</div>
+      <div class="text-xs text-slate-500 leading-relaxed">Kartu tanda anggota resmi IPNU &amp; IPPNU Kabupaten Tulungagung</div>
     </button>
-    <button onclick="navigateTo('verify')" class="porcelain-card rounded-[30px] px-5 py-7 text-center flex flex-col items-center gap-2 hover:-translate-y-1 transition duration-200 cursor-pointer">
+    <button onclick="navigateTo('verify')" class="porcelain-card porcelain-card-interactive rounded-[30px] px-5 py-7 text-center flex flex-col items-center gap-2 cursor-pointer">
       ${renderCapsuleIcon('brand', '<path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>')}
-      <div class="font-display text-base font-extrabold text-[#181b2c]">Validasi Publik</div>
-      <div class="text-xs text-slate-500 leading-relaxed">Cek keaslian E-Sertifikat kegiatan, ID Card, dan Nomor Induk Anggota</div>
+      <div class="font-display text-base font-extrabold text-[#181b2c]">Cek KTA &amp; Sertifikat</div>
+      <div class="text-xs text-slate-500 leading-relaxed">Validasi keaslian nomor sertifikat kegiatan dan NIA kader</div>
     </button>
-    <button onclick="scrollToSection('pedomanSection')" class="porcelain-card rounded-[30px] px-5 py-7 text-center flex flex-col items-center gap-2 hover:-translate-y-1 transition duration-200 cursor-pointer">
-      ${renderCapsuleIcon('lime', '<rect x="6" y="3" width="12" height="18" rx="2"/><path stroke-linecap="round" d="M10 7h4m-4 4h4"/>')}
-      <div class="font-display text-base font-extrabold text-[#181b2c]">Buku Saku &amp; PAC</div>
-      <div class="text-xs text-slate-500 leading-relaxed">Arsip PD/PRT, Juklak kaderisasi, Mars, serta direktori PAC</div>
+    <button onclick="switchCommunityHubTab('pedoman');scrollToSection('communityHubSection')" class="porcelain-card porcelain-card-interactive rounded-[30px] px-5 py-7 text-center flex flex-col items-center gap-2 cursor-pointer">
+      ${renderCapsuleIcon('lime', '<path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253"/>')}
+      <div class="font-display text-base font-extrabold text-[#181b2c]">Pedoman &amp; Direktori</div>
+      <div class="text-xs text-slate-500 leading-relaxed">Arsip PD/PRT, Mars, direktori PAC, &amp; kotak aspirasi</div>
     </button>
     ${quickMods.map((m, i) => `
-      <button onclick="openCustomModule(${m.id})" class="porcelain-card rounded-[30px] px-5 py-7 text-center flex flex-col items-center gap-2 hover:-translate-y-1 transition duration-200 cursor-pointer">
+      <button onclick="openCustomModule(${m.id})" class="porcelain-card porcelain-card-interactive rounded-[30px] px-5 py-7 text-center flex flex-col items-center gap-2 cursor-pointer">
         ${renderCapsuleIcon(i % 2 === 0 ? 'brand' : 'lime', '<path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/>')}
         <div class="font-display text-base font-extrabold text-[#181b2c]">${escapeHtml(m.title)}</div>
         <div class="text-xs text-slate-500 line-clamp-2 leading-relaxed">${escapeHtml(m.subtitle || '')}</div>
@@ -1307,6 +1299,28 @@ window.openCustomModule = function (id) {
   navigateTo('custom-page');
 };
 
+// ---- PROGRESSIVE DISCLOSURE (TAMPILAN RINGKAS + LIHAT LEBIH BANYAK) ----
+let showAllEvents = false;
+let showAllNews = false;
+let showAllPac = false;
+let activeCommunityTab = 'pac';
+
+window.toggleShowAllEvents = function () { showAllEvents = !showAllEvents; renderPublicEvents(); };
+window.toggleShowAllNews = function () { showAllNews = !showAllNews; renderPublicNewsAndGuides(); };
+window.toggleShowAllPac = function () { showAllPac = !showAllPac; renderPublicPacDirectory(); };
+window.switchCommunityHubTab = function (tab) {
+  activeCommunityTab = tab || 'pac';
+  const map = { pac: 'pacDirectorySection', pedoman: 'pedomanSection', aspirasi: 'aspirationSection' };
+  document.querySelectorAll('.chub-panel').forEach((p) => p.classList.add('hidden'));
+  document.getElementById(map[activeCommunityTab] || 'pacDirectorySection')?.classList.remove('hidden');
+  document.querySelectorAll('.chub-btn').forEach((b) => {
+    const active = b.dataset.chub === activeCommunityTab;
+    b.className = active
+      ? 'chub-btn shrink-0 px-4 py-2 rounded-full bg-[#181b2c] text-white font-bold cursor-pointer'
+      : 'chub-btn shrink-0 px-4 py-2 rounded-full bg-slate-100 text-slate-700 font-bold hover:bg-slate-200 cursor-pointer';
+  });
+};
+
 // ---- EVENTS, NEWS DETAIL, GUIDELINES, PAC DIRECTORY ----
 function renderPublicEvents() {
   const q = document.getElementById('eventSearchInput').value.toLowerCase();
@@ -1319,11 +1333,20 @@ function renderPublicEvents() {
     (e.title.toLowerCase().includes(q) || (e.organizer_name || '').toLowerCase().includes(q))
   );
   const grid = document.getElementById('publicEventsGrid');
+  const moreWrap = document.getElementById('eventsMoreWrap');
+  const moreBtn = document.getElementById('toggleAllEventsBtn');
   if (!approved.length) {
     grid.innerHTML = `<div class="col-span-full p-5 rounded-2xl bg-white border border-slate-200 text-xs text-slate-500 text-center">Belum ada event sesuai pencarian.</div>`;
+    moreWrap?.classList.add('hidden');
     return;
   }
-  grid.innerHTML = approved.map(ev => `
+  const hasFilter = Boolean(q || orgF !== 'all' || type !== 'all');
+  const visible = (showAllEvents || hasFilter) ? approved : approved.slice(0, 3);
+  if (moreWrap && moreBtn) {
+    moreWrap.classList.toggle('hidden', hasFilter || approved.length <= 3);
+    moreBtn.textContent = showAllEvents ? 'Tampilkan Lebih Ringkas' : `Lihat Semua Event (${approved.length})`;
+  }
+  grid.innerHTML = visible.map(ev => `
     <div class="p-5 rounded-[26px] bg-white border border-slate-200/80 hover:border-brand-500 flex flex-col justify-between gap-4 shadow-xs hover:shadow-lg transition">
       <div class="space-y-2.5">
         <div class="flex justify-between items-start text-xs gap-2">
@@ -1390,8 +1413,17 @@ function renderPublicNewsAndGuides() {
     (n.title.toLowerCase().includes(q) || (n.summary || '').toLowerCase().includes(q))
   );
 
-  document.getElementById('publicNewsContainer').innerHTML = published.length
-    ? published.map(n => `
+  const hasNewsFilter = Boolean(q || orgF !== 'all' || tagFilter !== 'all');
+  const visibleNews = (showAllNews || hasNewsFilter) ? published : published.slice(0, 3);
+  const newsMoreWrap = document.getElementById('newsMoreWrap');
+  const newsMoreBtn = document.getElementById('toggleAllNewsBtn');
+  if (newsMoreWrap && newsMoreBtn) {
+    newsMoreWrap.classList.toggle('hidden', hasNewsFilter || published.length <= 3);
+    newsMoreBtn.textContent = showAllNews ? 'Tampilkan Lebih Ringkas' : `Lihat Semua Berita (${published.length})`;
+  }
+
+  document.getElementById('publicNewsContainer').innerHTML = visibleNews.length
+    ? visibleNews.map(n => `
       <article onclick="openNewsPage(${n.id})" tabindex="0" onkeydown="if(event.key==='Enter')openNewsPage(${n.id})" class="porcelain-card porcelain-card-interactive spotlight-card group hover:border-brand-500 rounded-[26px] overflow-hidden cursor-pointer flex flex-col justify-between transition duration-300">
         <div>
           <div class="relative h-44 w-full overflow-hidden bg-slate-900">
@@ -1507,7 +1539,15 @@ function renderPublicPacDirectory() {
     <span class="px-2.5 py-1 rounded-full bg-teal-50 text-teal-700 font-semibold">${ippnuCount} IPPNU</span>
   `;
 
-  document.getElementById('publicPacGrid').innerHTML = visiblePacs.map(p => {
+  const shownPacs = (showAllPac || stFilter !== 'all') ? visiblePacs : visiblePacs.slice(0, 6);
+  const pacMoreWrap = document.getElementById('pacMoreWrap');
+  const pacMoreBtn = document.getElementById('toggleAllPacBtn');
+  if (pacMoreWrap && pacMoreBtn) {
+    pacMoreWrap.classList.toggle('hidden', stFilter !== 'all' || visiblePacs.length <= 6);
+    pacMoreBtn.textContent = showAllPac ? 'Tampilkan Lebih Ringkas' : `Tampilkan Semua PAC (${visiblePacs.length})`;
+  }
+
+  document.getElementById('publicPacGrid').innerHTML = shownPacs.map(p => {
     const ipnuM = fmtSt(p.sk_status_ipnu || p.sk_status || 'aktif');
     const ippnuM = fmtSt(p.sk_status_ippnu || p.sk_status || 'aktif');
     return `
@@ -2118,7 +2158,7 @@ document.getElementById('eventRegForm').addEventListener('submit', async (e) => 
     registrant = verifiedMemberForReg;
   }
 
-  // Anti-duplikat pendaftaran pada event yang sama
+  // Cegah pendaftaran ganda pada event yang sama
   const normPhone = String(registrant.phone_wa || '').replace(/\D/g, '');
   const existing = state.registrations.find(r =>
     r.event_id === activeEventForReg.id &&
@@ -3407,7 +3447,7 @@ document.getElementById('adminKaderForm').addEventListener('submit', async (e) =
   }
   if (!editId) {
     const dup = state.kaders.find(k => (nia && k.nia === nia) || (nik && k.nik === nik) || k.phone_wa === phone_wa);
-    if (dup) return showToast(`Anti-Duplikat: Data sudah ada atas nama ${dup.full_name}!`);
+    if (dup) return showToast(`Data sudah terdaftar atas nama ${dup.full_name}.`);
   }
 
   const payload = {
