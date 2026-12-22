@@ -1,9 +1,9 @@
-import { DEFAULT_ATTENDANCE_SESSIONS, EVENT_CATEGORIES } from './demo-data.js';
+import { DEFAULT_ATTENDANCE_SESSIONS, EVENT_CATEGORIES } from './demo-data.js?v=6.2.1';
 import {
   escapeHtml, formatRp, renderOrgBadge, generateRealQrSvg, generateNextCertCode, compressImageToDataUrl, normalizeWaPhone
-} from './renderers.js';
-import { renderCertDesigner } from './cert-designer.js';
-import { renderIdCardDesigner } from './idcard-designer.js';
+} from './renderers.js?v=6.2.1';
+import { renderCertDesigner } from './cert-designer.js?v=6.2.1';
+import { renderIdCardDesigner } from './idcard-designer.js?v=6.2.1';
 
 let activeEvSubTab = 'official_participants';
 let selectedEventIdForPanel = null;

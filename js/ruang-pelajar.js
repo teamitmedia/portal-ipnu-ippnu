@@ -1,4 +1,4 @@
-import { escapeHtml, renderOrgBadge, compressImageToDataUrl, normalizeWaPhone, formatRp } from './renderers.js';
+import { escapeHtml, renderOrgBadge, compressImageToDataUrl, normalizeWaPhone, formatRp } from './renderers.js?v=6.2.1';
 
 let activeRpTab = 'kuis'; // 'kuis' | 'karya'
 let calYear = new Date().getFullYear();

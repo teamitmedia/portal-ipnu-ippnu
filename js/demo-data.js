@@ -1,5 +1,9 @@
-export const APP_VERSION = '6.2.0';
+export const APP_VERSION = '6.2.1';
 export const STATE_SCHEMA_VERSION = 7;
+
+function deepClone(obj) {
+  return JSON.parse(JSON.stringify(obj));
+}
 
 export const NUPEDIA_CATEGORIES = [
   'Sejarah NU',
@@ -155,8 +159,8 @@ export function createInitialState() {
         cert_pattern: 'SERT-PC/{kode_event}/{organisasi}/{tahun}/{urut}',
         cert_counter: 85
       },
-      certificate_template: structuredClone(DEFAULT_CERT_TEMPLATE),
-      idcard_template: structuredClone(DEFAULT_IDCARD_TEMPLATE),
+      certificate_template: deepClone(DEFAULT_CERT_TEMPLATE),
+      idcard_template: deepClone(DEFAULT_IDCARD_TEMPLATE),
       feature_flags: {
         show_prayer_widget: true,
         show_pac_stats: true,

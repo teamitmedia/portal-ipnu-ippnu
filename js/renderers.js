@@ -1,4 +1,4 @@
-import { DEFAULT_CERT_TEMPLATE, DEFAULT_IDCARD_TEMPLATE } from './demo-data.js';
+import { DEFAULT_CERT_TEMPLATE, DEFAULT_IDCARD_TEMPLATE } from './demo-data.js?v=6.2.1';
 
 export function escapeHtml(str) {
   return String(str ?? '')

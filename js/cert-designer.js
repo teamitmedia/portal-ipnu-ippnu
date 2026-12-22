@@ -1,5 +1,7 @@
-import { DEFAULT_CERT_TEMPLATE } from './demo-data.js';
-import { compressImageToDataUrl, renderCertificateHtml, escapeHtml } from './renderers.js';
+import { DEFAULT_CERT_TEMPLATE } from './demo-data.js?v=6.2.1';
+import { compressImageToDataUrl, renderCertificateHtml, escapeHtml } from './renderers.js?v=6.2.1';
+
+const cloneObj = (o) => JSON.parse(JSON.stringify(o));
 
 const COLOR_SWATCHES = ['#0f172a', '#ffffff', '#065f46', '#6338f6', '#b45309', '#a3e635'];
 
@@ -8,7 +10,7 @@ export function renderCertDesigner({ mountId, state, targetEventId = null, isLiv
   if (!mount) return;
 
   const targetEvent = targetEventId ? state.events.find(e => e.id === targetEventId) : null;
-  const tpl = structuredClone((targetEvent?.certificate_template) || state.settings.certificate_template || DEFAULT_CERT_TEMPLATE);
+  const tpl = cloneObj((targetEvent?.certificate_template) || state.settings.certificate_template || DEFAULT_CERT_TEMPLATE);
   let activeField = 'nama';
   let showCenterGuide = false;
 
@@ -266,20 +268,20 @@ export function renderCertDesigner({ mountId, state, targetEventId = null, isLiv
       draw();
     });
     mount.querySelector('[data-cert-reset]').addEventListener('click', () => {
-      tpl.fields = structuredClone(DEFAULT_CERT_TEMPLATE.fields);
+      tpl.fields = cloneObj(DEFAULT_CERT_TEMPLATE.fields);
       draw();
       showToast('Posisi elemen dikembalikan ke standar.');
     });
 
     mount.querySelector('[data-cert-save]').addEventListener('click', async () => {
       if (targetEvent) {
-        targetEvent.certificate_template = structuredClone(tpl);
+        targetEvent.certificate_template = cloneObj(tpl);
         if (isLiveMode) {
           const { error } = await supabase.from('events').update({ certificate_template: tpl }).eq('id', targetEvent.id);
           if (error) return showToast(error.message);
         }
       } else {
-        state.settings.certificate_template = structuredClone(tpl);
+        state.settings.certificate_template = cloneObj(tpl);
         if (isLiveMode) {
           const { error } = await supabase.from('site_settings').update({ certificate_template: tpl }).eq('id', 1);
           if (error) return showToast(error.message);

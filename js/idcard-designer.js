@@ -1,5 +1,7 @@
-import { DEFAULT_IDCARD_TEMPLATE } from './demo-data.js';
-import { compressImageToDataUrl, renderIdCardHtml, escapeHtml } from './renderers.js';
+import { DEFAULT_IDCARD_TEMPLATE } from './demo-data.js?v=6.2.1';
+import { compressImageToDataUrl, renderIdCardHtml, escapeHtml } from './renderers.js?v=6.2.1';
+
+const cloneObj = (o) => JSON.parse(JSON.stringify(o));
 
 const COLOR_SWATCHES = ['#0f172a', '#ffffff', '#065f46', '#6338f6', '#b45309', '#a3e635'];
 
@@ -8,7 +10,7 @@ export function renderIdCardDesigner({ mountId, state, targetEventId = null, isL
   if (!mount) return;
 
   const targetEvent = targetEventId ? state.events.find(e => e.id === targetEventId) : null;
-  const tpl = structuredClone((targetEvent?.idcard_template) || state.settings.idcard_template || DEFAULT_IDCARD_TEMPLATE);
+  const tpl = cloneObj((targetEvent?.idcard_template) || state.settings.idcard_template || DEFAULT_IDCARD_TEMPLATE);
   let activeField = 'qr';
   let previewOrg = 'IPNU';
   let showCenterGuide = false;
@@ -263,20 +265,20 @@ export function renderIdCardDesigner({ mountId, state, targetEventId = null, isL
       draw();
     });
     mount.querySelector('[data-idc-reset]').addEventListener('click', () => {
-      tpl.fields = structuredClone(DEFAULT_IDCARD_TEMPLATE.fields);
+      tpl.fields = cloneObj(DEFAULT_IDCARD_TEMPLATE.fields);
       draw();
       showToast('Posisi elemen ID Card direset.');
     });
 
     mount.querySelector('[data-idc-save]').addEventListener('click', async () => {
       if (targetEvent) {
-        targetEvent.idcard_template = structuredClone(tpl);
+        targetEvent.idcard_template = cloneObj(tpl);
         if (isLiveMode) {
           const { error } = await supabase.from('events').update({ idcard_template: tpl }).eq('id', targetEvent.id);
           if (error) return showToast(error.message);
         }
       } else {
-        state.settings.idcard_template = structuredClone(tpl);
+        state.settings.idcard_template = cloneObj(tpl);
         if (isLiveMode) {
           const { error } = await supabase.from('site_settings').update({ idcard_template: tpl }).eq('id', 1);
           if (error) return showToast(error.message);
