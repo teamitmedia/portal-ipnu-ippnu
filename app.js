@@ -12,6 +12,7 @@ import { renderIdCardDesigner } from './js/idcard-designer.js';
 import { renderEventPanel, renderAttendanceScannerView, stopCameraScanner, stopMatrixPolling } from './js/event-panel.js';
 import { renderAboutAndOrgPage, renderOrgAdminEditor, renderStatsChartsPage } from './js/org-views.js';
 import { renderNupediaTeaser, renderNupediaPage, renderNupediaAdminEditor } from './js/nupedia.js';
+import { renderRuangPelajarPage, renderRuangPelajarAdminEditor } from './js/ruang-pelajar.js';
 
 let supabase = null;
 let isLiveMode = false;
@@ -407,10 +408,20 @@ function initInteractiveMotion() {
     setTimeout(() => {
       splash.classList.add('splash-hidden');
       document.body.classList.add('page-ready');
-    }, reduced ? 0 : 1050);
+    }, reduced ? 0 : 1380);
   } else {
     document.body.classList.add('page-ready');
   }
+
+  // Interaksi klik/sentuh memantul pada objek & ikon animasi di halaman publik
+  document.addEventListener('click', (e) => {
+    const obj = e.target.closest?.('.interactive-float-obj');
+    if (!obj) return;
+    obj.classList.remove('is-popping');
+    void obj.offsetWidth;
+    obj.classList.add('is-popping');
+    setTimeout(() => obj.classList.remove('is-popping'), 520);
+  });
 
   // Scroll progress bar
   const bar = document.getElementById('scrollProgressBar');
@@ -740,6 +751,8 @@ async function initApp() {
         window.openNewsPage(st.newsId, { skipHistory: true });
       } else if (st.view === 'nupedia') {
         window.openNupediaItem(st.nupId || null, { skipHistory: true });
+      } else if (st.view === 'ruang-pelajar') {
+        window.openRuangPelajar(st.rpTab || 'kalender', { skipHistory: true });
       } else {
         window.navigateTo(st.view || 'public', st.scrollId || '', { skipHistory: true });
       }
@@ -1048,6 +1061,19 @@ window.navigateTo = function (view, scrollId, opts = {}) {
   if (view === 'nupedia') {
     renderNupediaPage({ mountId: 'nupediaPageMount', state, onSave: persistLocalState, showToast });
   }
+  if (view === 'ruang-pelajar') {
+    renderRuangPelajarPage({
+      mountId: 'ruangPelajarMount',
+      initialTab: opts.rpTab || null,
+      state,
+      currentProfile,
+      onSave: persistLocalState,
+      showToast,
+      openRegModal: window.openRegModal,
+      openEventDetailModal: window.openEventDetailModal,
+      printModalSheet: window.printModalSheet
+    });
+  }
   if (view !== 'attendance') stopCameraScanner();
   if (view !== 'admin-event') stopMatrixPolling();
   document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
@@ -1059,7 +1085,8 @@ window.navigateTo = function (view, scrollId, opts = {}) {
         view,
         scrollId: scrollId || '',
         newsId: view === 'news-detail' ? activeNewsId : null,
-        nupId: opts.nupId || null
+        nupId: opts.nupId || null,
+        rpTab: opts.rpTab || null
       }, '');
     } catch {}
   }
@@ -1087,6 +1114,10 @@ window.openNupediaItem = function (id, opts = {}) {
     onSave: persistLocalState,
     showToast
   });
+};
+
+window.openRuangPelajar = function (tab = 'kalender', opts = {}) {
+  window.navigateTo('ruang-pelajar', '', { skipHistory: Boolean(opts.skipHistory), rpTab: tab });
 };
 
 window.scrollToSection = function (id) {
@@ -2683,6 +2714,9 @@ function renderAdminMainActiveTab() {
   }
   else if (activeMainTab === 'nupedia') {
     renderNupediaAdminEditor({ mountId: 'nupediaAdminEditorMount', state, onSave: renderAll, showToast });
+  }
+  else if (activeMainTab === 'ruang-pelajar') {
+    renderRuangPelajarAdminEditor({ mountId: 'ruangPelajarAdminMount', state, onSave: renderAll, showToast });
   }
   else if (activeMainTab === 'users') {
     document.getElementById('adminUsersList').innerHTML = state.users.map(u => {
