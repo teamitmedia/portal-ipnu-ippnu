@@ -11,7 +11,6 @@ import { renderCertDesigner } from './js/cert-designer.js';
 import { renderIdCardDesigner } from './js/idcard-designer.js';
 import { renderEventPanel, renderAttendanceScannerView, stopCameraScanner, stopMatrixPolling } from './js/event-panel.js';
 import { renderAboutAndOrgPage, renderOrgAdminEditor, renderStatsChartsPage } from './js/org-views.js';
-import { renderAdminChat } from './js/admin-chat.js';
 import { renderNupediaTeaser, renderNupediaPage, renderNupediaAdminEditor } from './js/nupedia.js';
 
 let supabase = null;
@@ -83,7 +82,11 @@ function gasCall(fnName, ...args) {
         ? { action: 'fetch_image', url: args[0] }
         : (fnName === 'gasRecordAttendance'
           ? { action: 'record_attendance', eventId: args[0], token: args[1], ticketCode: args[2], sessionName: args[3] }
-          : { action: fnName, args }));
+          : (fnName === 'gasSendPasswordOtp'
+            ? { action: 'send_password_otp', kaderId: args[0], email: args[1] }
+            : (fnName === 'gasVerifyAndChangePassword'
+              ? { action: 'verify_change_password', kaderId: args[0], otp: args[1], newPassword: args[2], email: args[3] }
+              : { action: fnName, args }))));
     return fetch(REMOTE_GAS_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -131,20 +134,12 @@ async function silentPullFromGas(silent = true) {
   return false;
 }
 
-window.manualSubtleRefresh = async function () {
-  const btn = document.getElementById('subtleRefreshBtn');
-  if (btn) btn.classList.add('is-spinning');
-  try {
-    if (isGasMode) {
-      const updated = await silentPullFromGas(false);
-      if (!updated) showToast('Data sudah paling baru.');
-    } else {
-      location.reload();
-    }
-  } finally {
-    setTimeout(() => btn?.classList.remove('is-spinning'), 450);
+function triggerSoftRefreshOnNav() {
+  if (!isGasMode || !gasHydrated) return;
+  if (Date.now() - lastGasSyncAt > 5000) {
+    silentPullFromGas(true);
   }
-};
+}
 
 function startGasAutoSync() {
   if (!isGasMode) return;
@@ -555,7 +550,9 @@ function initInteractiveMotion() {
       entries.forEach((en) => {
         if (!en.isIntersecting || en.target.dataset.counted) return;
         en.target.dataset.counted = '1';
-        const target = parseInt(en.target.dataset.targetVal || en.target.textContent, 10);
+        const rawVal = String(en.target.dataset.targetVal || en.target.textContent || '').trim();
+        if (!/^\d+$/.test(rawVal)) return;
+        const target = parseInt(rawVal, 10);
         if (isNaN(target) || target <= 0) return;
         const start = performance.now();
         const dur = 750;
@@ -709,6 +706,11 @@ async function initApp() {
 
   renderAll();
   setupAllCombos();
+  try {
+    if (!history.state || !history.state.view) {
+      history.replaceState({ view: 'public', scrollId: '' }, '');
+    }
+  } catch {}
   checkAttendanceHashRoute();
   initInteractiveMotion();
   startLiveClockAndPrayer();
@@ -718,6 +720,33 @@ async function initApp() {
   }
   startHeroTimer();
   window.addEventListener('hashchange', checkAttendanceHashRoute);
+  window.addEventListener('popstate', (e) => {
+    const infoM = document.getElementById('infoModal');
+    const regM = document.getElementById('regModal');
+    if (infoM && !infoM.classList.contains('hidden')) {
+      infoM.classList.add('hidden');
+      try { history.pushState({ view: currentViewName, scrollId: '' }, ''); } catch {}
+      return;
+    }
+    if (regM && !regM.classList.contains('hidden')) {
+      regM.classList.add('hidden');
+      try { history.pushState({ view: currentViewName, scrollId: '' }, ''); } catch {}
+      return;
+    }
+    const st = e.state || { view: 'public', scrollId: '' };
+    isRestoringHistory = true;
+    try {
+      if (st.view === 'news-detail' && st.newsId) {
+        window.openNewsPage(st.newsId, { skipHistory: true });
+      } else if (st.view === 'nupedia') {
+        window.openNupediaItem(st.nupId || null, { skipHistory: true });
+      } else {
+        window.navigateTo(st.view || 'public', st.scrollId || '', { skipHistory: true });
+      }
+    } finally {
+      isRestoringHistory = false;
+    }
+  });
 }
 
 function checkAttendanceHashRoute() {
@@ -885,7 +914,7 @@ function renderAll() {
 
   const links = state.settings.social_links || [];
   document.getElementById('publicSocialLinksBar').innerHTML = links.map(l => `
-    <a href="${escapeHtml(l.url)}" target="_blank" rel="noopener" class="px-3 py-1 rounded-full bg-white/10 hover:bg-[#a3e635] hover:text-[#181b2c] font-semibold text-white/85 transition">${escapeHtml(l.label)} &nearr;</a>
+    <a href="${escapeHtml(l.url)}" target="_blank" rel="noopener" class="shrink-0 whitespace-nowrap px-3 py-1 rounded-full bg-white/10 hover:bg-[#a3e635] hover:text-[#181b2c] font-semibold text-white/85 transition">${escapeHtml(l.label)} &nearr;</a>
   `).join('');
 
   document.getElementById('footerContacts').innerHTML = `
@@ -894,9 +923,10 @@ function renderAll() {
     ${links.slice(0, 3).map(l => `<a href="${escapeHtml(l.url)}" target="_blank" rel="noopener" class="text-[#a3e635] font-semibold hover:underline">${escapeHtml(l.label)}</a>`).join('')}
   `;
 
-  const pacPkCount = state.wilayah.filter(w => ['PAC', 'PR', 'PK'].includes(w.tingkat)).length;
-  const kaderCount = state.kaders.length;
-  const totalEvCount = state.events.length;
+  const ov = state.settings.stat_overrides || {};
+  const pacPkCount = String(ov.pac_pk || '').trim() || state.wilayah.filter(w => ['PAC', 'PR', 'PK'].includes(w.tingkat)).length;
+  const kaderCount = String(ov.kader || '').trim() || state.kaders.length;
+  const totalEvCount = String(ov.event || '').trim() || state.events.length;
   const setHeroStat = (id, val) => {
     const el = document.getElementById(id);
     if (!el) return;
@@ -981,7 +1011,10 @@ function roleToView(role) {
   return 'kader';
 }
 
-window.navigateTo = function (view, scrollId) {
+let currentViewName = 'public';
+let isRestoringHistory = false;
+
+window.navigateTo = function (view, scrollId, opts = {}) {
   const guard = {
     'kader': ['kader', 'admin_main'],
     'admin-main': ['admin_main'],
@@ -1020,6 +1053,21 @@ window.navigateTo = function (view, scrollId) {
   document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
   document.getElementById('view-' + view).classList.remove('hidden');
 
+  if (!isRestoringHistory && !opts.skipHistory && (view !== currentViewName || Boolean(scrollId))) {
+    try {
+      history.pushState({
+        view,
+        scrollId: scrollId || '',
+        newsId: view === 'news-detail' ? activeNewsId : null,
+        nupId: opts.nupId || null
+      }, '');
+    } catch {}
+  }
+  currentViewName = view;
+
+  // Auto-refresh ringan di belakang layar setiap berpindah menu atau klik Beranda
+  triggerSoftRefreshOnNav();
+
   // Update active nav indicator smoothly
   const navKey = scrollId === 'eventsSection' ? 'events' : view;
   document.querySelectorAll('.nav-link-btn').forEach(b => {
@@ -1030,8 +1078,8 @@ window.navigateTo = function (view, scrollId) {
   if (scrollId) setTimeout(() => window.scrollToSection(scrollId), 120);
 };
 
-window.openNupediaItem = function (id) {
-  window.navigateTo('nupedia');
+window.openNupediaItem = function (id, opts = {}) {
+  window.navigateTo('nupedia', '', { skipHistory: Boolean(opts.skipHistory), nupId: id ? Number(id) : null });
   renderNupediaPage({
     mountId: 'nupediaPageMount',
     state,
@@ -1084,7 +1132,7 @@ function renderOrgDeptQuickBar() {
   if (!bar) return;
   const depts = state.org_departments || [];
   bar.innerHTML = depts.map(d => `
-    <button type="button" onclick="openDeptDetailModal(${d.id})" class="px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-white hover:text-[#181b2c] text-white/90 text-xs font-bold border border-white/10 cursor-pointer">
+    <button type="button" onclick="openDeptDetailModal(${d.id})" class="shrink-0 whitespace-nowrap px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-white hover:text-[#181b2c] text-white/90 text-xs font-bold border border-white/10 cursor-pointer">
       ${escapeHtml(d.short)}
     </button>
   `).join('');
@@ -1348,7 +1396,7 @@ function renderPublicNewsAndGuides() {
   `).join('');
 }
 
-window.openNewsPage = function (id) {
+window.openNewsPage = function (id, opts = {}) {
   const article = state.news.find(n => n.id === id);
   if (!article) return;
   activeNewsId = id;
@@ -1383,7 +1431,7 @@ window.openNewsPage = function (id) {
     </div>
   `).join('');
 
-  navigateTo('news-detail');
+  navigateTo('news-detail', '', { skipHistory: Boolean(opts.skipHistory) });
 };
 
 window.copyCurrentNewsLink = function () {
@@ -1625,6 +1673,7 @@ document.getElementById('publicMemberRegForm')?.addEventListener('submit', async
     gender: organisasi === 'IPPNU' ? 'P' : 'L',
     wilayah_id: w?.id || null,
     pac_name, pr_pk_name, phone_wa, jenjang_terakhir, shirt_size,
+    email: (document.getElementById('mrEmail')?.value || '').trim(),
     health_notes: '-',
     photo_url: photoUrl,
     status_anggota: 'aktif',
@@ -2252,14 +2301,184 @@ function renderKaderView() {
     `;
   }).join('') || '<div class="text-slate-400 text-center py-8">Belum ada riwayat event atau transaksi.</div>';
 
-  renderAdminChat({
-    mountId: 'kaderAdminChatMount',
-    state,
-    currentProfile,
-    onSave: persistLocalState,
-    showToast
-  });
+  // Isi form Edit Profil & Ubah Sandi (OTP Email) di Portal Anggota
+  const kpName = document.getElementById('kpFullName');
+  if (kpName && masterKader) {
+    kpName.value = masterKader.full_name || '';
+    document.getElementById('kpUsername').value = masterKader.username || '';
+    document.getElementById('kpWa').value = masterKader.phone_wa || '';
+    document.getElementById('kpEmail').value = masterKader.email || '';
+    document.getElementById('kpPrPk').value = masterKader.pr_pk_name || '';
+    document.getElementById('kpPhotoDataUrl').value = '';
+    document.getElementById('kpPhotoPreview').innerHTML = masterKader.photo_url
+      ? `<img src="${escapeHtml(masterKader.photo_url)}" alt="Foto" class="w-full h-full object-cover" />`
+      : 'FOTO';
+    document.getElementById('kpPhotoStatus').textContent = masterKader.photo_url
+      ? 'Foto aktif tersimpan. Upload foto baru untuk mengganti (foto lama di Drive otomatis dihapus).'
+      : 'Belum ada foto formal tersimpan.';
+    const otpMail = document.getElementById('kpOtpEmail');
+    if (otpMail && !otpMail.value) otpMail.value = masterKader.email || '';
+    const waReset = document.getElementById('kpWaResetLink');
+    if (waReset) {
+      const pcWa = String(state.settings.contact_wa || '081200001954').replace(/\D/g, '').replace(/^0/, '62');
+      const txt = encodeURIComponent(`Assalamualaikum Admin PC, saya ${masterKader.full_name} (NIA: ${masterKader.nia || '-'}, Username: ${masterKader.username || '-'}) mohon bantuan reset kata sandi akun Portal Pelajar NU.`);
+      waReset.href = `https://wa.me/${pcWa}?text=${txt}`;
+    }
+  }
 }
+
+let localDemoOtp = '';
+
+function getActiveMemberKader() {
+  if (!currentProfile) return null;
+  return state.kaders.find(k =>
+    (currentProfile.nia && k.nia === currentProfile.nia) ||
+    (currentProfile.username && k.username === currentProfile.username) ||
+    k.full_name === currentProfile.full_name
+  ) || null;
+}
+
+document.getElementById('kaderProfilePhotoInput')?.addEventListener('change', async (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  try {
+    const dataUrl = await compressFormalPhoto(file, 260000);
+    document.getElementById('kpPhotoDataUrl').value = dataUrl;
+    document.getElementById('kpPhotoPreview').innerHTML = `<img src="${dataUrl}" alt="Foto Baru" class="w-full h-full object-cover" />`;
+    document.getElementById('kpPhotoStatus').textContent = 'Foto baru siap disimpan (foto lama di Drive akan otomatis terhapus).';
+  } catch {
+    showToast('Gagal memproses foto. Coba file JPG/PNG lain.');
+  }
+  e.target.value = '';
+});
+
+document.getElementById('kaderEditProfileForm')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const k = getActiveMemberKader();
+  if (!k) return showToast('Akun anggota tidak ditemukan di database kader.');
+
+  const newName = document.getElementById('kpFullName').value.trim();
+  const newUser = document.getElementById('kpUsername').value.trim();
+  const newWa = document.getElementById('kpWa').value.trim();
+  const newEmail = document.getElementById('kpEmail').value.trim();
+  const newPrPk = document.getElementById('kpPrPk').value.trim();
+  const newPhoto = document.getElementById('kpPhotoDataUrl').value;
+
+  if (!newName) return showToast('Nama lengkap wajib diisi.');
+  if (newUser) {
+    const dup = state.kaders.find(x => x.id !== k.id && (x.username || '').toLowerCase() === newUser.toLowerCase());
+    if (dup) return showToast('Username tersebut sudah digunakan anggota lain.');
+  }
+
+  if (newPhoto && newPhoto !== k.photo_url) {
+    if (k.photo_url && !k.photo_url.startsWith('data:')) {
+      k._prev_photo_url = k.photo_url;
+    }
+    k.photo_url = newPhoto;
+  }
+  k.full_name = newName;
+  k.username = newUser || k.username;
+  k.phone_wa = newWa;
+  k.email = newEmail;
+  k.pr_pk_name = newPrPk;
+
+  if (currentProfile && currentProfile.role === 'kader') {
+    currentProfile.full_name = k.full_name;
+    currentProfile.username = k.username;
+    currentProfile.phone_wa = k.phone_wa;
+    currentProfile.email = k.email;
+    currentProfile.photo_url = k.photo_url;
+  }
+  if (isLiveMode && supabase) {
+    await supabase.from('kaders').update({
+      full_name: k.full_name,
+      username: k.username,
+      phone_wa: k.phone_wa,
+      email: k.email,
+      pr_pk_name: k.pr_pk_name,
+      photo_url: k.photo_url
+    }).eq('id', k.id);
+  }
+  syncToGoogleSheet(state.settings, { action: 'upsert', sheet: 'DATABASE_ANGGOTA', record: k });
+  renderAll();
+  showToast('Profil anggota diperbarui! Foto lama di Drive dibersihkan otomatis.');
+});
+
+document.getElementById('kaderSendOtpBtn')?.addEventListener('click', async () => {
+  const k = getActiveMemberKader();
+  if (!k) return showToast('Akun anggota tidak ditemukan.');
+  const email = (document.getElementById('kpOtpEmail')?.value || '').trim();
+  if (!email || !email.includes('@')) return showToast('Masukkan alamat email aktif terlebih dahulu.');
+  const btn = document.getElementById('kaderSendOtpBtn');
+  const hint = document.getElementById('kpOtpHint');
+  btn.disabled = true;
+  btn.textContent = 'Mengirim...';
+  try {
+    if (isGasMode) {
+      const res = await gasCall('gasSendPasswordOtp', k.id, email);
+      if (res && res.ok) {
+        if (hint) hint.textContent = `Kode OTP terkirim ke ${email}. Cek Inbox atau folder Spam (berlaku 10 menit).`;
+        showToast('Kode OTP berhasil dikirim ke email!');
+      } else {
+        if (hint) hint.textContent = res?.error || 'Gagal mengirim OTP email. Pastikan izin email Apps Script sudah disetujui.';
+        showToast(res?.error || 'Gagal mengirim OTP email.');
+      }
+    } else {
+      localDemoOtp = String(Math.floor(100000 + Math.random() * 900000));
+      if (hint) hint.innerHTML = `Mode Preview Lokal — Kode OTP simulasi Anda: <strong class="font-mono text-brand-700">${localDemoOtp}</strong>`;
+      showToast('Kode OTP simulasi dibuat!');
+    }
+  } catch (err) {
+    showToast(`Gagal mengirim OTP: ${err.message || err}`);
+  } finally {
+    setTimeout(() => {
+      btn.disabled = false;
+      btn.textContent = 'Kirim Ulang';
+    }, 8000);
+  }
+});
+
+document.getElementById('kaderChangePassForm')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const k = getActiveMemberKader();
+  if (!k) return showToast('Akun anggota tidak ditemukan.');
+  const email = (document.getElementById('kpOtpEmail')?.value || '').trim();
+  const otp = (document.getElementById('kpOtpCode')?.value || '').trim();
+  const newPass = document.getElementById('kpNewPass')?.value || '';
+  const confirmPass = document.getElementById('kpNewPassConfirm')?.value || '';
+
+  if (newPass.length < 4) return showToast('Sandi baru minimal 4 karakter.');
+  if (newPass !== confirmPass) return showToast('Konfirmasi sandi baru tidak cocok.');
+  if (otp.length !== 6) return showToast('Masukkan 6 digit kode OTP dari email.');
+
+  if (isGasMode) {
+    showToast('Memverifikasi OTP & memperbarui sandi...');
+    try {
+      const res = await gasCall('gasVerifyAndChangePassword', k.id, otp, newPass, email);
+      if (res && res.ok) {
+        k.password = newPass;
+        if (email) k.email = email;
+        lastGasSnapshotJson = JSON.stringify(state);
+        try { localStorage.setItem(STORAGE_KEY, lastGasSnapshotJson); } catch {}
+        e.target.reset();
+        document.getElementById('kpOtpEmail').value = k.email || '';
+        showToast('Kata sandi berhasil diperbarui! Gunakan sandi baru saat login berikutnya.');
+      } else {
+        showToast(res?.error || 'Kode OTP tidak cocok atau sudah kedaluwarsa.');
+      }
+    } catch (err) {
+      showToast(`Gagal verifikasi OTP: ${err.message || err}`);
+    }
+  } else {
+    if (!localDemoOtp || otp !== localDemoOtp) return showToast('Kode OTP tidak cocok. Klik Kirim OTP terlebih dahulu.');
+    k.password = newPass;
+    if (email) k.email = email;
+    localDemoOtp = '';
+    e.target.reset();
+    persistLocalState();
+    showToast('Kata sandi berhasil diperbarui!');
+  }
+});
 
 let htmlToImageLoader = null;
 function loadHtmlToImage() {
@@ -2286,10 +2505,11 @@ window.printModalSheet = function () {
   }, 80);
 };
 
-window.downloadSheetAsPng = async function (selector, fileName = 'dokumen.png') {
+window.downloadSheetAsPng = async function (selector, fileName = 'dokumen.png', format = 'png', customWidth = 0) {
   const el = document.querySelector(selector);
   if (!el) return showToast('Elemen desain tidak ditemukan.');
-  showToast('Menyiapkan file PNG berkualitas tinggi...');
+  const isJpg = format === 'jpg' || format === 'jpeg';
+  showToast(`Menyiapkan file ${isJpg ? 'JPG' : 'PNG'} berkualitas tinggi...`);
   let stage = null;
   try {
     const lib = await loadHtmlToImage();
@@ -2298,7 +2518,8 @@ window.downloadSheetAsPng = async function (selector, fileName = 'dokumen.png') 
     const isCert = el.classList.contains('cert-sheet');
     const isId = el.classList.contains('idcard-sheet');
     const isLandscapeId = isId && el.className.includes('1.58/1');
-    const targetW = isKta ? 540 : (isCert ? 960 : (isId ? (isLandscapeId ? 560 : 380) : Math.max(480, el.offsetWidth)));
+    const defaultW = isKta ? 540 : (isCert ? 960 : (isId ? (isLandscapeId ? 560 : 380) : Math.max(480, el.offsetWidth)));
+    const targetW = Number(customWidth) > 0 ? Number(customWidth) : defaultW;
 
     stage = document.createElement('div');
     stage.style.cssText = `position:fixed;left:-4000px;top:0;width:${targetW}px;padding:0;margin:0;background:transparent;z-index:-1;pointer-events:none;`;
@@ -2335,24 +2556,29 @@ window.downloadSheetAsPng = async function (selector, fileName = 'dokumen.png') 
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
 
     const rect = clone.getBoundingClientRect();
-    const dataUrl = await lib.toPng(clone, {
+    const renderOpts = {
       width: Math.ceil(rect.width),
       height: Math.ceil(rect.height),
       pixelRatio: 3,
       cacheBust: false,
       skipAutoScale: true,
       backgroundColor: '#ffffff',
+      quality: 0.94,
       style: { margin: '0', transform: 'none' }
-    });
+    };
+    const dataUrl = isJpg ? await lib.toJpeg(clone, renderOpts) : await lib.toPng(clone, renderOpts);
+    const outName = isJpg
+      ? fileName.replace(/\.png$/i, '.jpg')
+      : fileName;
     const a = document.createElement('a');
     a.href = dataUrl;
-    a.download = fileName.replace(/[^a-zA-Z0-9._-]/g, '_');
+    a.download = outName.replace(/[^a-zA-Z0-9._-]/g, '_');
     document.body.appendChild(a);
     a.click();
     a.remove();
-    showToast('Desain PNG utuh berhasil diunduh!');
+    showToast(`Desain ${isJpg ? 'JPG' : 'PNG'} utuh berhasil diunduh!`);
   } catch (err) {
-    showToast('Gagal ekspor PNG langsung, beralih ke dialog Cetak/PDF...');
+    showToast('Gagal ekspor gambar langsung, beralih ke dialog Cetak/PDF...');
     window.printModalSheet();
   } finally {
     if (stage) stage.remove();
@@ -2367,8 +2593,9 @@ window.previewKtaModal = function (kaderId) {
   document.getElementById('infoModalBody').innerHTML = `
     <div class="space-y-4">
       ${renderKtaCardHtml(k)}
-      <div class="no-print grid grid-cols-1 sm:grid-cols-2 gap-2">
-        <button type="button" onclick="downloadSheetAsPng('#infoModalBody .kta-sheet', 'KTA-${escapeHtml(safeName)}.png')" class="w-full py-2.5 px-4 rounded-full bg-brand-600 hover:bg-brand-700 text-white font-bold cursor-pointer">Download PNG (Desain Utuh)</button>
+      <div class="no-print grid grid-cols-1 sm:grid-cols-3 gap-2">
+        <button type="button" onclick="downloadSheetAsPng('#infoModalBody .kta-sheet', 'KTA-${escapeHtml(safeName)}.png', 'png')" class="w-full py-2.5 px-4 rounded-full bg-brand-600 hover:bg-brand-700 text-white font-bold cursor-pointer">Download PNG</button>
+        <button type="button" onclick="downloadSheetAsPng('#infoModalBody .kta-sheet', 'KTA-${escapeHtml(safeName)}.jpg', 'jpg')" class="w-full py-2.5 px-4 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer">Download JPG</button>
         <button type="button" onclick="printModalSheet()" class="w-full py-2.5 px-4 rounded-full bg-[#181b2c] text-[#a3e635] font-bold cursor-pointer">Cetak / Simpan PDF</button>
       </div>
       <div class="no-print text-[10px] text-slate-500 text-center">Jika memilih <strong>Simpan PDF</strong>, pastikan opsi <strong>Grafis latar belakang (Background graphics)</strong> dicentang.</div>
@@ -2386,8 +2613,9 @@ window.previewMyKta = function () {
   document.getElementById('infoModalBody').innerHTML = `
     <div class="space-y-4">
       ${renderKtaCardHtml({ ...currentProfile, pac_name: currentProfile.wilayah?.nama || 'Tulungagung' })}
-      <div class="no-print grid grid-cols-1 sm:grid-cols-2 gap-2">
-        <button type="button" onclick="downloadSheetAsPng('#infoModalBody .kta-sheet', 'KTA-${escapeHtml(safeName)}.png')" class="w-full py-2.5 px-4 rounded-full bg-brand-600 hover:bg-brand-700 text-white font-bold cursor-pointer">Download PNG (Desain Utuh)</button>
+      <div class="no-print grid grid-cols-1 sm:grid-cols-3 gap-2">
+        <button type="button" onclick="downloadSheetAsPng('#infoModalBody .kta-sheet', 'KTA-${escapeHtml(safeName)}.png', 'png')" class="w-full py-2.5 px-4 rounded-full bg-brand-600 hover:bg-brand-700 text-white font-bold cursor-pointer">Download PNG</button>
+        <button type="button" onclick="downloadSheetAsPng('#infoModalBody .kta-sheet', 'KTA-${escapeHtml(safeName)}.jpg', 'jpg')" class="w-full py-2.5 px-4 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer">Download JPG</button>
         <button type="button" onclick="printModalSheet()" class="w-full py-2.5 px-4 rounded-full bg-[#181b2c] text-[#a3e635] font-bold cursor-pointer">Cetak / Simpan PDF</button>
       </div>
       <div class="no-print text-[10px] text-slate-500 text-center">Jika memilih <strong>Simpan PDF</strong>, pastikan opsi <strong>Grafis latar belakang (Background graphics)</strong> dicentang.</div>
@@ -2422,8 +2650,8 @@ window.switchMainAdminTab = function (tab) {
   document.querySelectorAll('.mtab-btn').forEach(b => {
     const active = b.dataset.mtab === tab;
     b.className = active
-      ? 'mtab-btn px-3.5 py-2 rounded-full bg-brand-600 text-white font-bold cursor-pointer'
-      : 'mtab-btn px-3.5 py-2 rounded-full bg-white border border-slate-200 font-semibold cursor-pointer';
+      ? 'mtab-btn shrink-0 px-3.5 py-2 rounded-full bg-brand-600 text-white font-bold cursor-pointer'
+      : 'mtab-btn shrink-0 px-3.5 py-2 rounded-full bg-white border border-slate-200 font-semibold cursor-pointer';
   });
   renderAdminMainActiveTab();
 };
@@ -2452,9 +2680,6 @@ function renderAdminMainActiveTab() {
   else if (activeMainTab === 'settings') renderAdminTabSettings();
   else if (activeMainTab === 'org') {
     renderOrgAdminEditor({ mountId: 'orgAdminEditorMount', state, onSave: renderAll, showToast });
-  }
-  else if (activeMainTab === 'chat') {
-    renderAdminChat({ mountId: 'mainAdminChatMount', state, currentProfile, onSave: persistLocalState, showToast });
   }
   else if (activeMainTab === 'nupedia') {
     renderNupediaAdminEditor({ mountId: 'nupediaAdminEditorMount', state, onSave: renderAll, showToast });
@@ -2969,6 +3194,13 @@ function renderAdminTabSettings() {
   document.getElementById('setBankInfo').value = state.settings.bank_account_info || '';
   document.getElementById('setQrisImgUrl').value = state.settings.qris_image_url || '';
   document.getElementById('setWaTemplate').value = state.settings.wa_template || '';
+  const ov = state.settings.stat_overrides || {};
+  const spEl = document.getElementById('setStatPac');
+  if (spEl) spEl.value = ov.pac_pk || '';
+  const skEl = document.getElementById('setStatKader');
+  if (skEl) skEl.value = ov.kader || '';
+  const seEl = document.getElementById('setStatEvent');
+  if (seEl) seEl.value = ov.event || '';
   const gasUrlEl = document.getElementById('setGasUrl');
   const gasTokEl = document.getElementById('setGasToken');
   if (isGasMode) {
@@ -3406,7 +3638,12 @@ document.getElementById('settingsForm').addEventListener('submit', async (e) => 
     qris_image_url: document.getElementById('setQrisImgUrl').value.trim(),
     gas_webapp_url: document.getElementById('setGasUrl').value.trim(),
     gas_api_token: document.getElementById('setGasToken').value.trim(),
-    wa_template: document.getElementById('setWaTemplate').value.trim()
+    wa_template: document.getElementById('setWaTemplate').value.trim(),
+    stat_overrides: {
+      pac_pk: (document.getElementById('setStatPac')?.value || '').trim(),
+      kader: (document.getElementById('setStatKader')?.value || '').trim(),
+      event: (document.getElementById('setStatEvent')?.value || '').trim()
+    }
   };
   if (isLiveMode) await supabase.from('site_settings').update(updates).eq('id', 1);
   state.settings = { ...state.settings, ...updates };
@@ -3555,7 +3792,6 @@ function renderAdminPac() {
   });
 
   renderPacMembersMonitor();
-  renderAdminChat({ mountId: 'pacAdminChatMount', state, currentProfile, onSave: persistLocalState, showToast });
 }
 
 function renderPacMembersMonitor() {
@@ -3635,15 +3871,45 @@ window.previewIdCardModal = function (regId) {
   const ev = state.events.find(e => e.id === r.event_id);
   const tpl = ev?.idcard_template || state.settings.idcard_template;
   const safeName = (r.full_name || 'peserta').replace(/[^a-zA-Z0-9_-]/g, '_');
-  document.getElementById('infoModalTitle').textContent = `QR Peserta & ID Card — ${r.full_name}`;
-  document.getElementById('infoModalBody').innerHTML = `
-    ${renderIdCardHtml(r, tpl, ev?.title)}
-    <div class="no-print grid grid-cols-1 sm:grid-cols-2 gap-2">
-      <button type="button" onclick="downloadSheetAsPng('#infoModalBody .idcard-sheet', 'IDCARD-${escapeHtml(safeName)}.png')" class="w-full py-2.5 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold cursor-pointer">Download PNG (Desain Utuh)</button>
-      <button type="button" onclick="printModalSheet()" class="w-full py-2.5 px-4 rounded-xl bg-[#181b2c] text-[#a3e635] font-bold cursor-pointer">Cetak / Simpan PDF</button>
-    </div>
-    <div class="no-print text-[10px] text-slate-500 text-center">Jika memilih <strong>Simpan PDF</strong>, pastikan opsi <strong>Grafis latar belakang (Background graphics)</strong> dicentang.</div>
-  `;
+  const printOpts = { showBg: true, showQr: true, showCode: true, width: 0 };
+
+  document.getElementById('infoModalTitle').textContent = `Cetak QR & ID Card — ${r.full_name}`;
+  const body = document.getElementById('infoModalBody');
+  const paint = () => {
+    body.innerHTML = `
+      <div class="no-print p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5 text-[11px]">
+        <div class="font-bold text-[#181b2c]">Pilihan Cetak ID Card:</div>
+        <div class="flex flex-wrap items-center gap-3">
+          <label class="inline-flex items-center gap-1.5 cursor-pointer font-semibold"><input type="checkbox" data-po="showBg" ${printOpts.showBg ? 'checked' : ''} class="accent-brand-600" /> Tampilkan Latar / Desain</label>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer font-semibold"><input type="checkbox" data-po="showQr" ${printOpts.showQr ? 'checked' : ''} class="accent-brand-600" /> Tampilkan QR Absensi</label>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer font-semibold"><input type="checkbox" data-po="showCode" ${printOpts.showCode ? 'checked' : ''} class="accent-brand-600" /> Tampilkan Kode Tiket</label>
+          <select data-po-width class="px-2.5 py-1 rounded-xl border border-slate-200 bg-white font-semibold">
+            <option value="0" ${printOpts.width === 0 ? 'selected' : ''}>Ukuran Standar (B2)</option>
+            <option value="520" ${printOpts.width === 520 ? 'selected' : ''}>Ukuran Besar / HD (B3)</option>
+          </select>
+        </div>
+      </div>
+      <div id="idCardPrintStage">${renderIdCardHtml(r, tpl, ev?.title, printOpts)}</div>
+      <div class="no-print grid grid-cols-1 sm:grid-cols-3 gap-2">
+        <button type="button" data-dl-fmt="png" class="w-full py-2.5 px-4 rounded-full bg-brand-600 hover:bg-brand-700 text-white font-bold cursor-pointer">Download PNG</button>
+        <button type="button" data-dl-fmt="jpg" class="w-full py-2.5 px-4 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer">Download JPG</button>
+        <button type="button" onclick="printModalSheet()" class="w-full py-2.5 px-4 rounded-full bg-[#181b2c] text-[#a3e635] font-bold cursor-pointer">Cetak / Simpan PDF</button>
+      </div>
+      <div class="no-print text-[10px] text-slate-500 text-center">Matikan <strong>Tampilkan Latar / Desain</strong> jika ingin mencetak teks &amp; QR ke kertas blangko ID Card yang sudah dicetak sebelumnya.</div>
+    `;
+    body.querySelectorAll('[data-po]').forEach(cb => cb.addEventListener('change', () => {
+      printOpts[cb.dataset.po] = cb.checked;
+      paint();
+    }));
+    body.querySelector('[data-po-width]')?.addEventListener('change', (e) => {
+      printOpts.width = Number(e.target.value || 0);
+    });
+    body.querySelectorAll('[data-dl-fmt]').forEach(btn => btn.addEventListener('click', () => {
+      const fmt = btn.dataset.dlFmt;
+      window.downloadSheetAsPng('#idCardPrintStage .idcard-sheet', `IDCARD-${safeName}.${fmt}`, fmt, printOpts.width);
+    }));
+  };
+  paint();
   document.getElementById('infoModal').classList.remove('hidden');
 };
 
@@ -3671,15 +3937,45 @@ window.previewCertificateModal = function (regId) {
   const ev = state.events.find(e => e.id === r.event_id);
   const tpl = ev?.certificate_template || state.settings.certificate_template;
   const safeName = (r.full_name || 'peserta').replace(/[^a-zA-Z0-9_-]/g, '_');
-  document.getElementById('infoModalTitle').textContent = 'Pratinjau E-Sertifikat Siap Cetak';
-  document.getElementById('infoModalBody').innerHTML = `
-    ${renderCertificateHtml(r, tpl, ev?.title)}
-    <div class="no-print grid grid-cols-1 sm:grid-cols-2 gap-2">
-      <button type="button" onclick="downloadSheetAsPng('#infoModalBody .cert-sheet', 'SERTIFIKAT-${escapeHtml(safeName)}.png')" class="w-full py-2.5 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold cursor-pointer">Download PNG (Desain Utuh)</button>
-      <button type="button" onclick="printModalSheet()" class="w-full py-2.5 px-4 rounded-xl bg-[#181b2c] text-[#a3e635] font-bold cursor-pointer">Cetak / Simpan PDF</button>
-    </div>
-    <div class="no-print text-[10px] text-slate-500 text-center">Jika memilih <strong>Simpan PDF</strong>, pilih orientasi <strong>Landscape</strong> &amp; centang <strong>Grafis latar belakang (Background graphics)</strong>.</div>
-  `;
+  const printOpts = { showBg: true, showQr: true, showCode: true, width: 960 };
+
+  document.getElementById('infoModalTitle').textContent = `Cetak E-Sertifikat — ${r.full_name}`;
+  const body = document.getElementById('infoModalBody');
+  const paint = () => {
+    body.innerHTML = `
+      <div class="no-print p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5 text-[11px]">
+        <div class="font-bold text-[#181b2c]">Pilihan Cetak Sertifikat:</div>
+        <div class="flex flex-wrap items-center gap-3">
+          <label class="inline-flex items-center gap-1.5 cursor-pointer font-semibold"><input type="checkbox" data-po="showBg" ${printOpts.showBg ? 'checked' : ''} class="accent-brand-600" /> Tampilkan Latar / Desain</label>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer font-semibold"><input type="checkbox" data-po="showQr" ${printOpts.showQr ? 'checked' : ''} class="accent-brand-600" /> Tampilkan QR Verifikasi</label>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer font-semibold"><input type="checkbox" data-po="showCode" ${printOpts.showCode ? 'checked' : ''} class="accent-brand-600" /> Tampilkan Nomor Sertifikat</label>
+          <select data-po-width class="px-2.5 py-1 rounded-xl border border-slate-200 bg-white font-semibold">
+            <option value="960" ${printOpts.width === 960 ? 'selected' : ''}>Resolusi A4 Standar</option>
+            <option value="1280" ${printOpts.width === 1280 ? 'selected' : ''}>Resolusi A4 Ultra HD (Siap Cetak)</option>
+          </select>
+        </div>
+      </div>
+      <div id="certPrintStage">${renderCertificateHtml(r, tpl, ev?.title, printOpts)}</div>
+      <div class="no-print grid grid-cols-1 sm:grid-cols-3 gap-2">
+        <button type="button" data-dl-fmt="png" class="w-full py-2.5 px-4 rounded-full bg-brand-600 hover:bg-brand-700 text-white font-bold cursor-pointer">Download PNG</button>
+        <button type="button" data-dl-fmt="jpg" class="w-full py-2.5 px-4 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer">Download JPG</button>
+        <button type="button" onclick="printModalSheet()" class="w-full py-2.5 px-4 rounded-full bg-[#181b2c] text-[#a3e635] font-bold cursor-pointer">Cetak / Simpan PDF</button>
+      </div>
+      <div class="no-print text-[10px] text-slate-500 text-center">Matikan <strong>Tampilkan Latar / Desain</strong> untuk mode blangko polos (cetak nama &amp; nomor saja ke kertas sertifikat fisik). Untuk PDF pilih <strong>Landscape</strong> &amp; centang <strong>Background graphics</strong>.</div>
+    `;
+    body.querySelectorAll('[data-po]').forEach(cb => cb.addEventListener('change', () => {
+      printOpts[cb.dataset.po] = cb.checked;
+      paint();
+    }));
+    body.querySelector('[data-po-width]')?.addEventListener('change', (e) => {
+      printOpts.width = Number(e.target.value || 960);
+    });
+    body.querySelectorAll('[data-dl-fmt]').forEach(btn => btn.addEventListener('click', () => {
+      const fmt = btn.dataset.dlFmt;
+      window.downloadSheetAsPng('#certPrintStage .cert-sheet', `SERTIFIKAT-${safeName}.${fmt}`, fmt, printOpts.width);
+    }));
+  };
+  paint();
   document.getElementById('infoModal').classList.remove('hidden');
 };
 
