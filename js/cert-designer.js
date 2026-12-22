@@ -38,8 +38,7 @@ export function renderCertDesigner({ mountId, state, targetEventId = null, isLiv
     if (!host) return;
     host.innerHTML = renderCertificateHtml(sampleReg, tpl, sampleReg.events.title, {
       interactive: true,
-      selectedField: activeField,
-      showCenterGuide
+      selectedField: activeField
     });
     bindCanvasDrag(host);
   }
@@ -47,23 +46,42 @@ export function renderCertDesigner({ mountId, state, targetEventId = null, isLiv
   function bindCanvasDrag(host) {
     const sheet = host.querySelector('.cert-sheet');
     if (!sheet) return;
+    const guideX = sheet.querySelector('[data-guide-x]');
+    const guideY = sheet.querySelector('[data-guide-y]');
+
     sheet.querySelectorAll('[data-drag-field]').forEach((el) => {
       el.addEventListener('pointerdown', (e) => {
         e.preventDefault();
         e.stopPropagation();
         const field = el.dataset.dragField;
-        if (activeField !== field) {
-          activeField = field;
-          draw();
-          return;
-        }
-        el.setPointerCapture?.(e.pointerId);
+        activeField = field;
+        // Sorot langsung elemen yang disentuh tanpa menghancurkan DOM di tengah drag
+        sheet.querySelectorAll('[data-drag-field]').forEach((n) => {
+          n.classList.remove('z-20', 'ring-2', 'ring-brand-600', 'ring-offset-1', 'bg-brand-50/40');
+          n.classList.add('z-10');
+        });
+        el.classList.remove('z-10');
+        el.classList.add('z-20', 'ring-2', 'ring-brand-600', 'ring-offset-1', 'bg-brand-50/40');
+
         const rect = sheet.getBoundingClientRect();
+        const startX = tpl.fields[field].x;
+        const startY = tpl.fields[field].y;
+        const downPctX = ((e.clientX - rect.left) / rect.width) * 100;
+        const downPctY = ((e.clientY - rect.top) / rect.height) * 100;
+        const offsetX = startX - downPctX;
+        const offsetY = startY - downPctY;
+
+        el.setPointerCapture?.(e.pointerId);
+
         const move = (ev) => {
-          let x = Math.max(4, Math.min(96, Math.round(((ev.clientX - rect.left) / rect.width) * 100)));
-          const y = Math.max(4, Math.min(96, Math.round(((ev.clientY - rect.top) / rect.height) * 100)));
-          // Snap magnet ke tengah horizontal (x = 50%)
-          if (Math.abs(x - 50) <= 2) { x = 50; showCenterGuide = true; } else { showCenterGuide = false; }
+          let x = Math.max(4, Math.min(96, Math.round((((ev.clientX - rect.left) / rect.width) * 100) + offsetX)));
+          let y = Math.max(4, Math.min(96, Math.round((((ev.clientY - rect.top) / rect.height) * 100) + offsetY)));
+          const snapX = Math.abs(x - 50) <= 2;
+          const snapY = Math.abs(y - 50) <= 2;
+          if (snapX) x = 50;
+          if (snapY) y = 50;
+          guideX?.classList.toggle('hidden', !snapX);
+          guideY?.classList.toggle('hidden', !snapY);
           tpl.fields[field].x = x;
           tpl.fields[field].y = y;
           el.style.left = `${x}%`;
@@ -72,13 +90,16 @@ export function renderCertDesigner({ mountId, state, targetEventId = null, isLiv
           if (coordEl) coordEl.textContent = `X:${x}% • Y:${y}%`;
         };
         const up = () => {
-          showCenterGuide = false;
+          guideX?.classList.add('hidden');
+          guideY?.classList.add('hidden');
           window.removeEventListener('pointermove', move);
           window.removeEventListener('pointerup', up);
-          renderStage();
+          window.removeEventListener('pointercancel', up);
+          draw();
         };
         window.addEventListener('pointermove', move);
         window.addEventListener('pointerup', up);
+        window.addEventListener('pointercancel', up);
       });
     });
   }
@@ -108,6 +129,12 @@ export function renderCertDesigner({ mountId, state, targetEventId = null, isLiv
                 <input type="color" value="${cfg.color || '#0f172a'}" data-cert-prop="color" class="w-5 h-5 rounded cursor-pointer bg-transparent border-0" title="Pilih warna lain" />
               </div>
             ` : ''}
+            <div class="flex items-center gap-0.5 px-1 py-0.5 rounded-lg bg-white/10" title="Geser presisi">
+              <button type="button" data-cert-nudge="-1,0" class="w-6 h-6 rounded hover:bg-white/20 font-bold cursor-pointer">&larr;</button>
+              <button type="button" data-cert-nudge="0,-1" class="w-6 h-6 rounded hover:bg-white/20 font-bold cursor-pointer">&uarr;</button>
+              <button type="button" data-cert-nudge="0,1" class="w-6 h-6 rounded hover:bg-white/20 font-bold cursor-pointer">&darr;</button>
+              <button type="button" data-cert-nudge="1,0" class="w-6 h-6 rounded hover:bg-white/20 font-bold cursor-pointer">&rarr;</button>
+            </div>
             <button type="button" data-cert-center class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 font-bold cursor-pointer" title="Rata Tengah Horizontal">Tengah X</button>
             <button type="button" data-cert-toggle-vis class="px-2.5 py-1.5 rounded-lg ${cfg.hidden ? 'bg-rose-500 text-white' : 'bg-white/10 hover:bg-white/20'} font-bold cursor-pointer">${cfg.hidden ? 'Tampilkan' : 'Sembunyikan'}</button>
             <button type="button" data-cert-save class="px-4 py-1.5 rounded-full bg-[#a3e635] hover:bg-lime-300 text-[#181b2c] font-extrabold cursor-pointer">Simpan Desain</button>
@@ -223,6 +250,12 @@ export function renderCertDesigner({ mountId, state, targetEventId = null, isLiv
       const p = inp.dataset.certProp;
       tpl.fields[activeField][p] = p === 'color' ? inp.value : Number(inp.value);
       renderStage();
+    }));
+    mount.querySelectorAll('[data-cert-nudge]').forEach((b) => b.addEventListener('click', () => {
+      const [dx, dy] = b.dataset.certNudge.split(',').map(Number);
+      tpl.fields[activeField].x = Math.max(4, Math.min(96, Number(tpl.fields[activeField].x || 50) + dx));
+      tpl.fields[activeField].y = Math.max(4, Math.min(96, Number(tpl.fields[activeField].y || 50) + dy));
+      draw();
     }));
     mount.querySelector('[data-cert-center]').addEventListener('click', () => {
       tpl.fields[activeField].x = 50;

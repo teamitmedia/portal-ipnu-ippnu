@@ -495,32 +495,32 @@ export function renderCertificateHtml(reg, rawTpl, fallbackEventTitle, opts = {}
   const tanggalTxt = reg.events?.start_date ? `Tulungagung, ${reg.events.start_date}` : `Tulungagung, ${new Date().getFullYear()}`;
   const qrSize = Number(f.qr?.size || 58);
 
-  const posStyle = (cfg) => `left:${cfg.x}%;top:${cfg.y}%;transform:translate(-50%,-50%);font-size:${cfg.size}px;color:${cfg.color};font-weight:${cfg.bold ? '700' : '500'};`;
-  const selCls = (k) => (sel === k ? 'ring-2 ring-brand-600 ring-offset-1 bg-brand-50/35 rounded px-1.5 cursor-grab' : (opts.interactive ? 'hover:ring-1 hover:ring-brand-500/70 rounded px-1 cursor-grab' : ''));
-  const dragAttr = (k) => (opts.interactive ? `data-drag-field="${k}" style="touch-action:none;"` : '');
+  const posStyle = (cfg) => `left:${cfg.x}%;top:${cfg.y}%;transform:translate(-50%,-50%);font-size:${cfg.size}px;color:${cfg.color};font-weight:${cfg.bold ? '700' : '500'};line-height:1.25;${opts.interactive ? 'touch-action:none;user-select:none;' : ''}`;
+  const selCls = (k) => (sel === k ? 'z-20 ring-2 ring-brand-600 ring-offset-1 bg-brand-50/40 rounded px-1.5 cursor-grab active:cursor-grabbing' : (opts.interactive ? 'z-10 hover:ring-1 hover:ring-brand-500/80 rounded px-1 cursor-grab active:cursor-grabbing' : 'z-10'));
+  const dragAttr = (k) => (opts.interactive ? `data-drag-field="${k}" draggable="false"` : '');
 
   const presetBg = () => {
-    if (!showBg) return '<div class="absolute inset-0 bg-white"></div>';
-    if (bg) return `<img src="${escapeHtml(bg)}" alt="Desain Sertifikat" class="absolute inset-0 w-full h-full object-cover pointer-events-none" />`;
+    if (!showBg) return '<div class="absolute inset-0 bg-white pointer-events-none"></div>';
+    if (bg) return `<img src="${escapeHtml(bg)}" alt="Desain Sertifikat" draggable="false" class="absolute inset-0 w-full h-full object-cover pointer-events-none" />`;
     if (theme === 'navy_gold') {
-      return `<div class="absolute inset-0 p-4" style="background:linear-gradient(135deg,#0f172a 0%,#181b2c 60%,#312e81 100%);"><div class="w-full h-full border-2 border-[#a3e635]/80 rounded-lg p-1.5"><div class="w-full h-full border border-white/25 rounded flex flex-col items-center pt-5"><div class="text-[11px] font-bold tracking-[0.24em] text-[#a3e635] uppercase">PC IPNU &amp; IPPNU Kabupaten Tulungagung</div><div class="text-xl font-extrabold text-white mt-1 tracking-wide">SERTIFIKAT PENGHARGAAN</div></div></div></div>`;
+      return `<div class="absolute inset-0 p-4 pointer-events-none" style="background:linear-gradient(135deg,#0f172a 0%,#181b2c 60%,#312e81 100%);"><div class="w-full h-full border-2 border-[#a3e635]/80 rounded-lg p-1.5"><div class="w-full h-full border border-white/25 rounded flex flex-col items-center pt-5"><div class="text-[11px] font-bold tracking-[0.24em] text-[#a3e635] uppercase">PC IPNU &amp; IPPNU Kabupaten Tulungagung</div><div class="text-xl font-extrabold text-white mt-1 tracking-wide">SERTIFIKAT PENGHARGAAN</div></div></div></div>`;
     }
     if (theme === 'holographic') {
-      return `<div class="absolute inset-0 p-4" style="background:linear-gradient(135deg,#f4f0ff 0%,#ffffff 48%,#ecfccb 100%);"><div class="w-full h-full border-[3px] border-[#6338f6] rounded-xl flex flex-col items-center pt-5 relative overflow-hidden"><div class="text-[11px] font-extrabold tracking-[0.2em] text-[#4f26d9] uppercase">PC IPNU &amp; IPPNU Kabupaten Tulungagung</div><div class="text-xl font-extrabold text-[#181b2c] mt-1">E-SERTIFIKAT RESMI</div></div></div>`;
+      return `<div class="absolute inset-0 p-4 pointer-events-none" style="background:linear-gradient(135deg,#f4f0ff 0%,#ffffff 48%,#ecfccb 100%);"><div class="w-full h-full border-[3px] border-[#6338f6] rounded-xl flex flex-col items-center pt-5 relative overflow-hidden"><div class="text-[11px] font-extrabold tracking-[0.2em] text-[#4f26d9] uppercase">PC IPNU &amp; IPPNU Kabupaten Tulungagung</div><div class="text-xl font-extrabold text-[#181b2c] mt-1">E-SERTIFIKAT RESMI</div></div></div>`;
     }
-    return `<div class="absolute inset-0 bg-gradient-to-br from-emerald-50 via-white to-amber-50 p-4"><div class="w-full h-full border-4 border-double border-emerald-700 rounded-lg flex flex-col items-center pt-5"><div class="text-[11px] font-bold tracking-[0.2em] text-emerald-800 uppercase">PC IPNU &amp; IPPNU Kabupaten Tulungagung</div><div class="text-xl font-extrabold text-slate-900 mt-1">SERTIFIKAT PENGKADERAN</div></div></div>`;
+    return `<div class="absolute inset-0 bg-gradient-to-br from-emerald-50 via-white to-amber-50 p-4 pointer-events-none"><div class="w-full h-full border-4 border-double border-emerald-700 rounded-lg flex flex-col items-center pt-5"><div class="text-[11px] font-bold tracking-[0.2em] text-emerald-800 uppercase">PC IPNU &amp; IPPNU Kabupaten Tulungagung</div><div class="text-xl font-extrabold text-slate-900 mt-1">SERTIFIKAT PENGKADERAN</div></div></div>`;
   };
 
   return `
     <div class="cert-sheet relative w-full aspect-[1.414/1] rounded-xl overflow-hidden border border-slate-300 bg-white shadow-sm select-none">
       ${presetBg()}
-      ${showCode ? `<div ${dragAttr('nomor')} class="absolute whitespace-nowrap text-center ${selCls('nomor')}" style="${posStyle(f.nomor)};${opts.interactive ? 'touch-action:none;' : ''}">${escapeHtml(reg.certificate_code || 'SERT-PC/2026/0001')}</div>` : ''}
-      ${!f.nama?.hidden ? `<div ${dragAttr('nama')} class="absolute whitespace-nowrap text-center ${selCls('nama')}" style="${posStyle(f.nama)};${opts.interactive ? 'touch-action:none;' : ''}">${escapeHtml(reg.full_name || 'Nama Lengkap Peserta')}</div>` : ''}
-      ${!f.wilayah?.hidden ? `<div ${dragAttr('wilayah')} class="absolute whitespace-nowrap text-center ${selCls('wilayah')}" style="${posStyle(f.wilayah)};${opts.interactive ? 'touch-action:none;' : ''}">${escapeHtml(wilayahTxt)}</div>` : ''}
-      ${!f.event?.hidden ? `<div ${dragAttr('event')} class="absolute whitespace-nowrap text-center ${selCls('event')}" style="${posStyle(f.event)};${opts.interactive ? 'touch-action:none;' : ''}">${escapeHtml(eventTitle)}</div>` : ''}
-      ${!f.tanggal?.hidden ? `<div ${dragAttr('tanggal')} class="absolute whitespace-nowrap text-center ${selCls('tanggal')}" style="${posStyle(f.tanggal)};${opts.interactive ? 'touch-action:none;' : ''}">${escapeHtml(tanggalTxt)}</div>` : ''}
-      ${showQr ? `<div ${dragAttr('qr')} class="absolute bg-white p-1 rounded border border-slate-300 ${selCls('qr')}" style="left:${f.qr?.x || 86}%;top:${f.qr?.y || 76}%;transform:translate(-50%,-50%);width:${qrSize}px;height:${qrSize}px;${opts.interactive ? 'touch-action:none;' : ''}">${generateRealQrSvg(reg.certificate_code || reg.ticket_qr_code || 'VALID')}</div>` : ''}
-      ${opts.showCenterGuide ? '<div class="absolute inset-y-0 left-1/2 w-[1.5px] bg-brand-600/75 pointer-events-none"></div>' : ''}
+      ${showCode ? `<div ${dragAttr('nomor')} class="absolute whitespace-nowrap text-center ${selCls('nomor')}" style="${posStyle(f.nomor)}">${escapeHtml(reg.certificate_code || 'SERT-PC/2026/0001')}</div>` : ''}
+      ${!f.nama?.hidden ? `<div ${dragAttr('nama')} class="absolute whitespace-nowrap text-center ${selCls('nama')}" style="${posStyle(f.nama)}">${escapeHtml(reg.full_name || 'Nama Lengkap Peserta')}</div>` : ''}
+      ${!f.wilayah?.hidden ? `<div ${dragAttr('wilayah')} class="absolute whitespace-nowrap text-center ${selCls('wilayah')}" style="${posStyle(f.wilayah)}">${escapeHtml(wilayahTxt)}</div>` : ''}
+      ${!f.event?.hidden ? `<div ${dragAttr('event')} class="absolute whitespace-nowrap text-center ${selCls('event')}" style="${posStyle(f.event)}">${escapeHtml(eventTitle)}</div>` : ''}
+      ${!f.tanggal?.hidden ? `<div ${dragAttr('tanggal')} class="absolute whitespace-nowrap text-center ${selCls('tanggal')}" style="${posStyle(f.tanggal)}">${escapeHtml(tanggalTxt)}</div>` : ''}
+      ${showQr ? `<div ${dragAttr('qr')} class="absolute bg-white p-1 rounded border border-slate-300 ${selCls('qr')}" style="left:${f.qr?.x || 86}%;top:${f.qr?.y || 76}%;transform:translate(-50%,-50%);width:${qrSize}px;height:${qrSize}px;${opts.interactive ? 'touch-action:none;user-select:none;' : ''}"><div class="w-full h-full pointer-events-none">${generateRealQrSvg(reg.certificate_code || reg.ticket_qr_code || 'VALID')}</div></div>` : ''}
+      ${opts.interactive ? '<div data-guide-x class="hidden absolute inset-y-0 left-1/2 w-[1.5px] bg-brand-600/80 pointer-events-none z-30"></div><div data-guide-y class="hidden absolute inset-x-0 top-1/2 h-[1.5px] bg-brand-600/80 pointer-events-none z-30"></div>' : ''}
     </div>
   `;
 }
@@ -546,31 +546,31 @@ export function renderIdCardHtml(reg, rawTpl, fallbackEventTitle, opts = {}) {
   const wilayahTxt = `${reg.pac_name || ''}${reg.pr_pk_name ? ' • ' + reg.pr_pk_name : ''}`;
   const qrSize = Number(f.qr?.size || 96);
 
-  const posStyle = (cfg) => `left:${cfg.x}%;top:${cfg.y}%;transform:translate(-50%,-50%);font-size:${cfg.size}px;color:${cfg.color};font-weight:${cfg.bold ? '700' : '500'};`;
-  const selCls = (k) => (sel === k ? 'ring-2 ring-brand-600 ring-offset-1 rounded cursor-grab' : (opts.interactive ? 'hover:ring-1 hover:ring-brand-500/70 rounded cursor-grab' : ''));
-  const dragAttr = (k) => (opts.interactive ? `data-drag-field="${k}"` : '');
+  const posStyle = (cfg) => `left:${cfg.x}%;top:${cfg.y}%;transform:translate(-50%,-50%);font-size:${cfg.size}px;color:${cfg.color};font-weight:${cfg.bold ? '700' : '500'};line-height:1.2;${opts.interactive ? 'touch-action:none;user-select:none;' : ''}`;
+  const selCls = (k) => (sel === k ? 'z-20 ring-2 ring-brand-600 ring-offset-1 rounded cursor-grab active:cursor-grabbing' : (opts.interactive ? 'z-10 hover:ring-1 hover:ring-brand-500/80 rounded cursor-grab active:cursor-grabbing' : 'z-10'));
+  const dragAttr = (k) => (opts.interactive ? `data-drag-field="${k}" draggable="false"` : '');
 
   const bgMarkup = !showBg
-    ? '<div class="absolute inset-0 bg-white"></div>'
+    ? '<div class="absolute inset-0 bg-white pointer-events-none"></div>'
     : (bg
-      ? `<img src="${escapeHtml(bg)}" alt="Desain ID Card" class="absolute inset-0 w-full h-full object-cover pointer-events-none" />`
+      ? `<img src="${escapeHtml(bg)}" alt="Desain ID Card" draggable="false" class="absolute inset-0 w-full h-full object-cover pointer-events-none" />`
       : `
-        <div class="absolute inset-x-0 top-0 h-[22%] bg-gradient-to-r ${headerColor} flex items-start justify-center pt-2">
+        <div class="absolute inset-x-0 top-0 h-[22%] bg-gradient-to-r ${headerColor} flex items-start justify-center pt-2 pointer-events-none">
           <div class="w-10 h-1.5 rounded-full bg-white/40"></div>
         </div>
-        <div class="absolute inset-x-0 bottom-0 h-3 bg-gradient-to-r ${headerColor}"></div>
+        <div class="absolute inset-x-0 bottom-0 h-3 bg-gradient-to-r ${headerColor} pointer-events-none"></div>
       `);
 
   return `
     <div class="idcard-sheet relative w-full ${aspectCls} mx-auto rounded-2xl overflow-hidden border-2 border-slate-300 bg-white shadow-sm select-none">
       ${bgMarkup}
-      ${!f.event?.hidden ? `<div ${dragAttr('event')} class="absolute w-[90%] text-center leading-tight truncate ${selCls('event')}" style="${posStyle(f.event)};${opts.interactive ? 'touch-action:none;' : ''}">${escapeHtml(eventTitle)}</div>` : ''}
-      ${!f.organisasi?.hidden ? `<div ${dragAttr('organisasi')} class="absolute whitespace-nowrap text-center px-2.5 py-0.5 rounded-full bg-emerald-50/90 border border-emerald-200 ${selCls('organisasi')}" style="${posStyle(f.organisasi)};${opts.interactive ? 'touch-action:none;' : ''}">PESERTA ${escapeHtml(org)}</div>` : ''}
-      ${showQr ? `<div ${dragAttr('qr')} class="absolute bg-white p-1.5 rounded-xl border border-slate-200 shadow-xs ${selCls('qr')}" style="left:${f.qr?.x || 50}%;top:${f.qr?.y || 48}%;transform:translate(-50%,-50%);width:${qrSize}px;height:${qrSize}px;${opts.interactive ? 'touch-action:none;' : ''}">${generateRealQrSvg(reg.ticket_qr_code || 'TKT-DEMO')}</div>` : ''}
-      ${!f.nama?.hidden ? `<div ${dragAttr('nama')} class="absolute w-[90%] text-center truncate ${selCls('nama')}" style="${posStyle(f.nama)};${opts.interactive ? 'touch-action:none;' : ''}">${escapeHtml(reg.full_name || 'Nama Peserta')}</div>` : ''}
-      ${!f.wilayah?.hidden ? `<div ${dragAttr('wilayah')} class="absolute w-[90%] text-center truncate ${selCls('wilayah')}" style="${posStyle(f.wilayah)};${opts.interactive ? 'touch-action:none;' : ''}">${escapeHtml(wilayahTxt)}</div>` : ''}
-      ${showCode ? `<div ${dragAttr('tiket')} class="absolute whitespace-nowrap text-center font-mono ${selCls('tiket')}" style="${posStyle(f.tiket)};${opts.interactive ? 'touch-action:none;' : ''}">${escapeHtml(reg.ticket_qr_code || 'TKT-0000')}</div>` : ''}
-      ${opts.showCenterGuide ? '<div class="absolute inset-y-0 left-1/2 w-[1.5px] bg-brand-600/75 pointer-events-none"></div>' : ''}
+      ${!f.event?.hidden ? `<div ${dragAttr('event')} class="absolute w-[90%] text-center leading-tight truncate ${selCls('event')}" style="${posStyle(f.event)}">${escapeHtml(eventTitle)}</div>` : ''}
+      ${!f.organisasi?.hidden ? `<div ${dragAttr('organisasi')} class="absolute whitespace-nowrap text-center px-2.5 py-0.5 rounded-full bg-emerald-50/90 border border-emerald-200 ${selCls('organisasi')}" style="${posStyle(f.organisasi)}">PESERTA ${escapeHtml(org)}</div>` : ''}
+      ${showQr ? `<div ${dragAttr('qr')} class="absolute bg-white p-1.5 rounded-xl border border-slate-200 shadow-xs ${selCls('qr')}" style="left:${f.qr?.x || 50}%;top:${f.qr?.y || 48}%;transform:translate(-50%,-50%);width:${qrSize}px;height:${qrSize}px;${opts.interactive ? 'touch-action:none;user-select:none;' : ''}"><div class="w-full h-full pointer-events-none">${generateRealQrSvg(reg.ticket_qr_code || 'TKT-DEMO')}</div></div>` : ''}
+      ${!f.nama?.hidden ? `<div ${dragAttr('nama')} class="absolute w-[90%] text-center truncate ${selCls('nama')}" style="${posStyle(f.nama)}">${escapeHtml(reg.full_name || 'Nama Peserta')}</div>` : ''}
+      ${!f.wilayah?.hidden ? `<div ${dragAttr('wilayah')} class="absolute w-[90%] text-center truncate ${selCls('wilayah')}" style="${posStyle(f.wilayah)}">${escapeHtml(wilayahTxt)}</div>` : ''}
+      ${showCode ? `<div ${dragAttr('tiket')} class="absolute whitespace-nowrap text-center font-mono ${selCls('tiket')}" style="${posStyle(f.tiket)}">${escapeHtml(reg.ticket_qr_code || 'TKT-0000')}</div>` : ''}
+      ${opts.interactive ? '<div data-guide-x class="hidden absolute inset-y-0 left-1/2 w-[1.5px] bg-brand-600/80 pointer-events-none z-30"></div><div data-guide-y class="hidden absolute inset-x-0 top-1/2 h-[1.5px] bg-brand-600/80 pointer-events-none z-30"></div>' : ''}
     </div>
   `;
 }
