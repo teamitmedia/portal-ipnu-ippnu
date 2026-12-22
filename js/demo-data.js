@@ -1,4 +1,4 @@
-export const APP_VERSION = '6.1.0';
+export const APP_VERSION = '6.2.0';
 export const STATE_SCHEMA_VERSION = 7;
 
 export const NUPEDIA_CATEGORIES = [
