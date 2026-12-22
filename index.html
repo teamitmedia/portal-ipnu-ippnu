@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="./styles.css?v=6.2.0" />
+  <link rel="stylesheet" href="./styles.css?v=6.2.1" />
 </head>
 <body class="aurora-canvas antialiased min-h-screen flex flex-col selection:bg-lime-300 selection:text-slate-900">
 
@@ -1845,8 +1845,28 @@
   <!-- Toast -->
   <div id="toast" role="status" aria-live="polite" class="no-print hidden fixed bottom-5 right-5 z-50 px-5 py-3 rounded-full bg-[#181b2c] text-white text-xs font-semibold shadow-2xl border border-white/10"></div>
 
-  <script src="./config.js?v=6.2.0"></script>
-  <script src="./vendor/qrcode.js?v=6.2.0"></script>
-  <script type="module" src="./app.js?v=6.2.0"></script>
+  <script src="./config.js?v=6.2.1"></script>
+  <script src="./vendor/qrcode.js?v=6.2.1"></script>
+  <script type="module" src="./app.js?v=6.2.1"></script>
+  <script>
+    // Pengaman otomatis: splash screen tidak akan pernah macet meski jaringan lambat atau cache lama
+    (function () {
+      var dismiss = function () {
+        var s = document.getElementById('pageSplashLoader');
+        if (s && !s.classList.contains('splash-hidden')) {
+          s.classList.add('splash-hidden');
+          document.body.classList.add('page-ready');
+        }
+      };
+      setTimeout(function () {
+        if (window.__PORTAL_BOOTED__) { dismiss(); return; }
+        dismiss();
+        var bar = document.createElement('div');
+        bar.style.cssText = 'position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:99;max-width:92vw;background:#181b2c;color:#fff;padding:10px 16px;border-radius:999px;font:600 12px/1.4 system-ui,sans-serif;box-shadow:0 12px 32px rgba(0,0,0,.28);display:flex;align-items:center;gap:10px;border:1px solid rgba(163,230,53,.4);';
+        bar.innerHTML = '<span>Sebagian skrip belum termuat (cache browser lama / file belum lengkap).</span><button type="button" onclick="location.reload(true)" style="background:#a3e635;color:#181b2c;border:none;border-radius:999px;padding:5px 12px;font-weight:800;cursor:pointer;white-space:nowrap;">Muat Ulang</button>';
+        document.body.appendChild(bar);
+      }, 4200);
+    })();
+  </script>
 </body>
 </html>

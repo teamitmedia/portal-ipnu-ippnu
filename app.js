@@ -1,18 +1,27 @@
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { APP_VERSION, THEME_PALETTES, createInitialState, migrateAndMergeState } from './js/demo-data.js';
+import { APP_VERSION, THEME_PALETTES, createInitialState, migrateAndMergeState } from './js/demo-data.js?v=6.2.1';
 import {
   escapeHtml, formatRp, formatNowTimeWib, formatSkPeriod, renderSkStatusMeta, buildWaConfirmationUrl,
   compressFormalPhoto, downloadReceiptPng, syncToGoogleSheet,
   renderOrgBadge, generateRealQrSvg, renderRichArticle, compressImageToDataUrl,
   parseCsvRobust, generateNextNia, generateNextSpNumber, renderCertificateHtml, renderIdCardHtml, renderKtaCardHtml
-} from './js/renderers.js';
-import { renderNewsStudio } from './js/news-studio.js';
-import { renderCertDesigner } from './js/cert-designer.js';
-import { renderIdCardDesigner } from './js/idcard-designer.js';
-import { renderEventPanel, renderAttendanceScannerView, stopCameraScanner, stopMatrixPolling } from './js/event-panel.js';
-import { renderAboutAndOrgPage, renderOrgAdminEditor } from './js/org-views.js';
-import { renderNupediaTeaser, renderNupediaPage, renderNupediaAdminEditor } from './js/nupedia.js';
-import { renderLandingCalendar, renderRuangPelajarPage, renderRuangPelajarAdminEditor } from './js/ruang-pelajar.js';
+} from './js/renderers.js?v=6.2.1';
+import { renderNewsStudio } from './js/news-studio.js?v=6.2.1';
+import { renderCertDesigner } from './js/cert-designer.js?v=6.2.1';
+import { renderIdCardDesigner } from './js/idcard-designer.js?v=6.2.1';
+import { renderEventPanel, renderAttendanceScannerView, stopCameraScanner, stopMatrixPolling } from './js/event-panel.js?v=6.2.1';
+import { renderAboutAndOrgPage, renderOrgAdminEditor } from './js/org-views.js?v=6.2.1';
+import { renderNupediaTeaser, renderNupediaPage, renderNupediaAdminEditor } from './js/nupedia.js?v=6.2.1';
+import { renderLandingCalendar, renderRuangPelajarPage, renderRuangPelajarAdminEditor } from './js/ruang-pelajar.js?v=6.2.1';
+
+async function loadSupabaseClient(url, key) {
+  if (typeof window !== 'undefined' && window.google?.script?.run) return null;
+  try {
+    const mod = await import('https://esm.sh/@supabase/supabase-js@2');
+    return typeof mod.createClient === 'function' ? mod.createClient(url, key) : null;
+  } catch {
+    return null;
+  }
+}
 
 let supabase = null;
 let isLiveMode = false;
@@ -73,9 +82,19 @@ function gasCall(fnName, ...args) {
     });
   }
   if (isGasRemote) {
+    const fetchWithTimeout = (url, opts = {}, ms = 15000) => {
+      const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const tid = ctrl ? setTimeout(() => ctrl.abort(), ms) : null;
+      return fetch(url, ctrl ? { ...opts, signal: ctrl.signal } : opts)
+        .then(async (r) => {
+          const txt = await r.text();
+          try { return JSON.parse(txt); }
+          catch { throw new Error('Respon server bukan JSON valid.'); }
+        })
+        .finally(() => { if (tid) clearTimeout(tid); });
+    };
     if (fnName === 'gasGetState') {
-      return fetch(`${REMOTE_GAS_URL}?action=get_state&_t=${Date.now()}`)
-        .then((r) => r.json());
+      return fetchWithTimeout(`${REMOTE_GAS_URL}?action=get_state&_t=${Date.now()}`, {}, 12000);
     }
     const payload = fnName === 'gasSaveState'
       ? { action: 'save_state', stateJson: args[0], forceAll: Boolean(args[1]) }
@@ -88,11 +107,11 @@ function gasCall(fnName, ...args) {
             : (fnName === 'gasVerifyAndChangePassword'
               ? { action: 'verify_change_password', kaderId: args[0], otp: args[1], newPassword: args[2], email: args[3] }
               : { action: fnName, args }))));
-    return fetch(REMOTE_GAS_URL, {
+    return fetchWithTimeout(REMOTE_GAS_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify(payload)
-    }).then((r) => r.json());
+    }, 25000);
   }
   return Promise.reject(new Error('Apps Script tidak aktif.'));
 }
@@ -218,7 +237,12 @@ function renderPrayerWidgetNow(now, timings) {
   const dm = diffMin % 60;
   const cd = dh > 0 ? `${dh}j ${dm}m` : `${dm}m`;
 
-  const hijri = new Intl.DateTimeFormat('id-ID-u-ca-islamic', { day: 'numeric', month: 'short', year: 'numeric' }).format(now);
+  let hijri = '';
+  try {
+    hijri = new Intl.DateTimeFormat('id-ID-u-ca-islamic', { day: 'numeric', month: 'short', year: 'numeric' }).format(now);
+  } catch {
+    hijri = now.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+  }
   box.innerHTML = `
     <span class="hidden sm:inline px-2 py-0.5 rounded-full bg-white/10 text-[#a3e635] font-semibold">Tulungagung • ${escapeHtml(hijri)}</span>
     <span class="sm:hidden px-2 py-0.5 rounded-full bg-white/10 text-[#a3e635] font-semibold">${nextName} ${timings[nextName]} <span class="text-white/75">(-${cd})</span></span>
@@ -639,81 +663,42 @@ function applyThemeColor(colorKey) {
 }
 
 async function initApp() {
-  if (isGasMode) {
-    isLiveMode = false;
-    setGasStatus('Memuat database dari Google Sheets...');
-    try {
-      const res = await gasCall('gasGetState');
-      if (res && res.ok && res.state) {
-        const merged = migrateAndMergeState(res.state);
-        Object.assign(state, merged);
-        lastGasSnapshotJson = JSON.stringify(state);
-        try { localStorage.setItem(STORAGE_KEY, lastGasSnapshotJson); } catch {}
-        gasHydrated = true;
-        setGasStatus(`Terhubung ke Google Sheets & Drive (${res.savedAt || 'Online'})`);
-      } else {
-        gasHydrated = true;
-        lastGasSnapshotJson = '';
-        setGasStatus('Terhubung ke Google Sheets & Drive (Menyiapkan data awal...)');
-        scheduleGasSave();
-      }
-    } catch (err) {
-      gasHydrated = false;
-      setGasStatus(`Mode offline sementara (${err.message})`);
-    }
-  } else {
-    try {
-      const res = await fetch('/api/config');
-      if (res.ok) {
-        const cfg = await res.json();
-        if (cfg.supabaseUrl && cfg.supabaseAnonKey) {
-          supabase = createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
-          isLiveMode = true;
-        }
-      }
-    } catch {
-      isLiveMode = false;
-    }
+  if (typeof window !== 'undefined') window.__PORTAL_BOOTED__ = true;
 
-    document.getElementById('envModeText').textContent = isLiveMode
-      ? 'Terhubung ke Supabase + Google Sheets Sync (Live Mode)'
-      : 'Mode Preview Lokal (Data tersimpan otomatis di browser)';
+  // Jalankan transisi splash & animasi segera agar portal TIDAK PERNAH macet di layar loading
+  try { initInteractiveMotion(); } catch (err) { console.error('[Motion]', err); }
+
+  const hijriEl = document.getElementById('hijriTodayText');
+  if (hijriEl) {
+    try {
+      hijriEl.textContent = new Intl.DateTimeFormat('id-ID-u-ca-islamic', {
+        day: 'numeric', month: 'long', year: 'numeric'
+      }).format(new Date());
+    } catch {
+      hijriEl.textContent = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+    }
   }
 
-  document.getElementById('hijriTodayText').textContent = new Intl.DateTimeFormat('id-ID-u-ca-islamic', {
-    day: 'numeric', month: 'long', year: 'numeric'
-  }).format(new Date());
-
-  if (!isLiveMode && !isGasMode) {
-    document.getElementById('localDemoLoginBox').classList.remove('hidden');
-  } else if (isLiveMode) {
-    await loadLiveData();
-    const { data: sessionData } = await supabase.auth.getSession();
-    if (sessionData?.session) {
-      accessToken = sessionData.session.access_token;
-      await fetchMyProfile(sessionData.session.user.id);
-    }
-  } else if (isGasMode) {
+  if (isGasMode) {
+    isLiveMode = false;
     document.getElementById('localDemoLoginBox')?.classList.add('hidden');
     const resetBtn = document.querySelector('button[onclick="resetLocalDemoData()"]');
     if (resetBtn) resetBtn.textContent = 'Muat Ulang dari Sheet';
+    setGasStatus('Memuat database dari Google Sheets...');
   }
 
-  renderAll();
-  setupAllCombos();
+  // Render langsung dari cache lokal / data awal agar halaman langsung siap di balik splash
+  try { renderAll(); } catch (err) { console.error('[RenderInit]', err); }
+  try { setupAllCombos(); } catch (err) { console.error('[Combos]', err); }
   try {
     if (!history.state || !history.state.view) {
       history.replaceState({ view: 'public', scrollId: '' }, '');
     }
   } catch {}
-  checkAttendanceHashRoute();
-  initInteractiveMotion();
-  startLiveClockAndPrayer();
-  if (isGasMode) {
-    lastGasSyncAt = Date.now();
-    startGasAutoSync();
-  }
-  startHeroTimer();
+  try { checkAttendanceHashRoute(); } catch (err) { console.error('[Route]', err); }
+  try { startLiveClockAndPrayer(); } catch (err) { console.error('[Prayer]', err); }
+  try { startHeroTimer(); } catch {}
+
   window.addEventListener('hashchange', checkAttendanceHashRoute);
   window.addEventListener('popstate', (e) => {
     const infoM = document.getElementById('infoModal');
@@ -744,6 +729,65 @@ async function initApp() {
       isRestoringHistory = false;
     }
   });
+
+  // Sinkronisasi server di latar belakang (non-blocking)
+  if (isGasMode) {
+    try {
+      const res = await gasCall('gasGetState');
+      if (res && res.ok && res.state) {
+        const merged = migrateAndMergeState(res.state);
+        Object.assign(state, merged);
+        lastGasSnapshotJson = JSON.stringify(state);
+        try { localStorage.setItem(STORAGE_KEY, lastGasSnapshotJson); } catch {}
+        gasHydrated = true;
+        setGasStatus(`Terhubung ke Google Sheets & Drive (${res.savedAt || 'Online'})`);
+        try { renderAll(); } catch (err) { console.error('[RenderAfterGas]', err); }
+        try { checkAttendanceHashRoute(); } catch {}
+      } else {
+        gasHydrated = true;
+        lastGasSnapshotJson = '';
+        setGasStatus('Terhubung ke Google Sheets & Drive (Menyiapkan data awal...)');
+        scheduleGasSave();
+      }
+    } catch (err) {
+      gasHydrated = false;
+      setGasStatus(`Mode offline sementara (${err.message})`);
+    }
+    lastGasSyncAt = Date.now();
+    startGasAutoSync();
+  } else {
+    try {
+      const res = await fetch('/api/config');
+      if (res.ok) {
+        const cfg = await res.json();
+        if (cfg.supabaseUrl && cfg.supabaseAnonKey) {
+          supabase = await loadSupabaseClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
+          isLiveMode = Boolean(supabase);
+        }
+      }
+    } catch {
+      isLiveMode = false;
+    }
+
+    const envEl = document.getElementById('envModeText');
+    if (envEl) {
+      envEl.textContent = isLiveMode
+        ? 'Terhubung ke Supabase + Google Sheets Sync (Live Mode)'
+        : 'Mode Preview Lokal (Data tersimpan otomatis di browser)';
+    }
+
+    if (!isLiveMode) {
+      document.getElementById('localDemoLoginBox')?.classList.remove('hidden');
+    } else {
+      await loadLiveData();
+      const { data: sessionData } = await supabase.auth.getSession();
+      if (sessionData?.session) {
+        accessToken = sessionData.session.access_token;
+        await fetchMyProfile(sessionData.session.user.id);
+      }
+      try { renderAll(); } catch (err) { console.error('[RenderLive]', err); }
+    }
+  }
 }
 
 function checkAttendanceHashRoute() {
@@ -940,34 +984,37 @@ function renderAll() {
   document.querySelector('[data-chub="aspirasi"]')?.classList.toggle('hidden', flags.show_aspiration_box === false);
   window.switchCommunityHubTab(activeCommunityTab);
 
-  populateSelects();
-  renderHeaderAuth();
-  renderHeroSlider();
-  renderOrgDeptQuickBar();
-  renderCustomModulesPublic();
-  renderLandingCalendar({
+  const safeRun = (label, fn) => {
+    try { fn(); } catch (err) { console.error(`[Render:${label}]`, err); }
+  };
+  safeRun('selects', populateSelects);
+  safeRun('headerAuth', renderHeaderAuth);
+  safeRun('heroSlider', renderHeroSlider);
+  safeRun('orgDeptBar', renderOrgDeptQuickBar);
+  safeRun('customModules', renderCustomModulesPublic);
+  safeRun('landingCalendar', () => renderLandingCalendar({
     mountId: 'landingCalendarMount',
     state,
     openRegModal: window.openRegModal,
     openEventDetailModal: window.openEventDetailModal
-  });
-  renderPublicEvents();
-  renderPublicNewsAndGuides();
-  renderNupediaTeaser({
+  }));
+  safeRun('events', renderPublicEvents);
+  safeRun('news', renderPublicNewsAndGuides);
+  safeRun('nupedia', () => renderNupediaTeaser({
     mountId: 'nupediaTeaserMount',
     state,
     onOpenItem: window.openNupediaItem,
     onOpenAll: () => window.navigateTo('nupedia')
-  });
-  renderPublicPacDirectory();
+  }));
+  safeRun('pacDir', renderPublicPacDirectory);
 
   const verEl = document.getElementById('appVersionBadge');
   if (verEl) verEl.textContent = APP_VERSION;
 
-  if (currentProfile?.role === 'kader' || currentProfile?.role === 'admin_main') renderKaderView();
-  if (currentProfile?.role === 'admin_main') renderAdminMainActiveTab();
-  if (currentProfile?.role === 'admin_pac' || currentProfile?.role === 'admin_pr') renderAdminPac();
-  if (currentProfile?.role === 'admin_event') renderAdminEvent();
+  if (currentProfile?.role === 'kader' || currentProfile?.role === 'admin_main') safeRun('kaderView', renderKaderView);
+  if (currentProfile?.role === 'admin_main') safeRun('adminMain', renderAdminMainActiveTab);
+  if (currentProfile?.role === 'admin_pac' || currentProfile?.role === 'admin_pr') safeRun('adminPac', renderAdminPac);
+  if (currentProfile?.role === 'admin_event') safeRun('adminEvent', renderAdminEvent);
   persistLocalState();
 }
 
@@ -1326,11 +1373,11 @@ function renderPublicEvents() {
   const q = document.getElementById('eventSearchInput').value.toLowerCase();
   const orgF = document.getElementById('eventOrgFilter')?.value || 'all';
   const type = document.getElementById('eventTypeFilter').value;
-  const approved = state.events.filter(e =>
-    e.approval_status === 'approved' &&
-    (orgF === 'all' || (e.organisasi || 'IPNU & IPPNU').includes(orgF)) &&
+  const approved = (state.events || []).filter(e =>
+    e && e.approval_status === 'approved' &&
+    (orgF === 'all' || String(e.organisasi || 'IPNU & IPPNU').includes(orgF)) &&
     (type === 'all' || e.event_type === type) &&
-    (e.title.toLowerCase().includes(q) || (e.organizer_name || '').toLowerCase().includes(q))
+    (String(e.title || '').toLowerCase().includes(q) || String(e.organizer_name || '').toLowerCase().includes(q))
   );
   const grid = document.getElementById('publicEventsGrid');
   const moreWrap = document.getElementById('eventsMoreWrap');
@@ -1406,11 +1453,11 @@ function renderPublicNewsAndGuides() {
   const q = document.getElementById('newsSearchInput').value.toLowerCase();
   const orgF = document.getElementById('newsOrgFilter')?.value || 'all';
   const tagFilter = document.getElementById('newsTagFilter').value;
-  const published = state.news.filter(n =>
-    n.status === 'published' &&
-    (orgF === 'all' || (n.organisasi || 'IPNU & IPPNU').includes(orgF)) &&
-    (tagFilter === 'all' || (n.tag || '').includes(tagFilter)) &&
-    (n.title.toLowerCase().includes(q) || (n.summary || '').toLowerCase().includes(q))
+  const published = (state.news || []).filter(n =>
+    n && n.status === 'published' &&
+    (orgF === 'all' || String(n.organisasi || 'IPNU & IPPNU').includes(orgF)) &&
+    (tagFilter === 'all' || String(n.tag || '').includes(tagFilter)) &&
+    (String(n.title || '').toLowerCase().includes(q) || String(n.summary || '').toLowerCase().includes(q))
   );
 
   const hasNewsFilter = Boolean(q || orgF !== 'all' || tagFilter !== 'all');
